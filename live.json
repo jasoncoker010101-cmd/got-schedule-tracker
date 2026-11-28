@@ -1,21 +1,20 @@
 {
-  "updated": "2026-11-28T20:03:42.405639Z",
+  "updated": "2026-11-28T20:53:40.203167Z",
   "platforms": {
-    "twitch": false,
+    "twitch": true,
     "youtube": false,
     "rumble": false
   },
   "details": {
     "twitch": {
       "ok": true,
-      "live": false,
-      "skipped": "No scheduled stream in the live-check window",
+      "live": true,
+      "title": "\ud83c\udfc6\ud83c\udfc6 HUGE *MASSIVE* ANIME TOURNAMENT!!! \ud83c\udfc6\ud83c\udfc6 WHICH ANIME IS THE BEST OF ALL TIME??!! \ud83c\udfc6",
       "url": "https://www.twitch.tv/gotgames_tb"
     },
     "youtube": {
       "ok": true,
       "live": false,
-      "skipped": "No scheduled stream in the live-check window",
       "url": "https://www.youtube.com/@GOTGames/live"
     },
     "rumble": {
