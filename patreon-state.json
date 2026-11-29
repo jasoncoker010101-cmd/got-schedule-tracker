@@ -1,5 +1,5 @@
 {
-  "updated": "2026-11-28T23:18:43.945347Z",
+  "updated": "2026-11-29T13:42:26.672867Z",
   "checks": {
     "2026-11-12T20:30:00Z|one piece": {
       "status": "verified",
@@ -164,7 +164,7 @@
       "extra_episodes": [
         50
       ],
-      "checked_at": "2026-11-28T23:18:43.945347Z",
+      "checked_at": "2026-11-29T13:42:26.672867Z",
       "source": "https://www.patreon.com/cw/gotgames/sitemap"
     }
   }
