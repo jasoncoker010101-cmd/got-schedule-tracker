@@ -41,7 +41,36 @@
       ],
       "start": "2026-11-26T20:30:00Z",
       "status": "confirmed",
-      "url": ""
+      "url": "",
+      "patreon_check": {
+        "status": "verified",
+        "message": "All announced episodes were found on Patreon.",
+        "url": "https://www.patreon.com/gotgames/posts/one-piece-46-50-176488388",
+        "posts": [
+          {
+            "title": "⚓ONE PIECE *EPISODES 46-50* | FULL LIVESTREAM REACTION! ⚓",
+            "url": "https://www.patreon.com/gotgames/posts/one-piece-46-50-176488388",
+            "episodes": [
+              46,
+              47,
+              48,
+              49,
+              50
+            ]
+          }
+        ],
+        "covered_episodes": [
+          46,
+          47,
+          48,
+          49
+        ],
+        "extra_episodes": [
+          50
+        ],
+        "checked_at": "2026-11-29T13:42:26.672867Z",
+        "source": "https://www.patreon.com/cw/gotgames/sitemap"
+      }
     },
     {
       "title": "TBD",
@@ -107,5 +136,14 @@
   "sourceTimezone": "GMT",
   "image": "schedule/images/6b06326895e682f3585b0d10.png",
   "sourceUrl": "",
-  "updated": "2026-11-23T22:53:52.553857Z"
+  "updated": "2026-11-23T22:53:52.553857Z",
+  "patreonChecked": "2026-11-29T13:42:26.672867Z",
+  "patreonCheckSummary": {
+    "source": "https://www.patreon.com/cw/gotgames/sitemap",
+    "posts_scanned": 500,
+    "events_checked": 1,
+    "verified": 1,
+    "partial": 0,
+    "pending": 0
+  }
 }

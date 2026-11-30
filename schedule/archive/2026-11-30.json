@@ -1,0 +1,111 @@
+{
+  "weekStart": "2026-11-30",
+  "events": [
+    {
+      "title": "My Hero Academia Season 5 E15",
+      "platform": "patreon",
+      "labels": [
+        "Patreon",
+        "G.O.T Games"
+      ],
+      "start": "2026-11-30T18:30:00Z",
+      "status": "confirmed",
+      "url": ""
+    },
+    {
+      "title": "Wuthering Waves 2.6",
+      "platform": "twitch",
+      "labels": [
+        "Twitch",
+        "G.O.T Games"
+      ],
+      "start": "2026-12-01T20:30:00Z",
+      "status": "confirmed",
+      "url": ""
+    },
+    {
+      "title": "My Hero Academia Season 5 E16",
+      "platform": "patreon",
+      "labels": [
+        "Patreon",
+        "G.O.T Games"
+      ],
+      "start": "2026-12-02T18:30:00Z",
+      "status": "confirmed",
+      "url": ""
+    },
+    {
+      "title": "ONE PIECE (E51-53 + TBD)",
+      "platform": "rumble",
+      "labels": [
+        "Rumble"
+      ],
+      "start": "2026-12-03T20:30:00Z",
+      "status": "confirmed",
+      "url": ""
+    },
+    {
+      "title": "Jojo's P7 (SBR) (E12 Mid Season Finale)",
+      "platform": "patreon",
+      "labels": [
+        "Patreon",
+        "G.O.T Games"
+      ],
+      "start": "2026-12-04T18:30:00Z",
+      "status": "confirmed",
+      "url": ""
+    },
+    {
+      "title": "TBD",
+      "platform": "patreon",
+      "labels": [
+        "Patreon"
+      ],
+      "start": "2026-12-04T18:30:00Z",
+      "status": "confirmed",
+      "url": ""
+    },
+    {
+      "title": "My Hero Academia Season 5 E17",
+      "platform": "patreon",
+      "labels": [
+        "Patreon",
+        "G.O.T Games"
+      ],
+      "start": "2026-12-05T18:30:00Z",
+      "status": "confirmed",
+      "url": ""
+    },
+    {
+      "title": "Movie Night",
+      "platform": "twitch",
+      "labels": [
+        "Twitch"
+      ],
+      "start": "2026-12-05T20:30:00Z",
+      "status": "confirmed",
+      "url": ""
+    },
+    {
+      "title": "Shangri-La Frontier E1-4",
+      "platform": "rumble",
+      "labels": [
+        "Rumble"
+      ],
+      "start": "2026-12-06T20:30:00Z",
+      "status": "confirmed",
+      "url": ""
+    }
+  ],
+  "notes": [
+    "Streams at 8:30 PM GMT/3:30 PM EST",
+    "Subathon on hold due to twitch, restart with current amount when resolved.",
+    "Saturday slot is flexible.",
+    "Luke has chosen to do the next MHA movie AFTER season 5"
+  ],
+  "noStreamDays": [],
+  "sourceTimezone": "GMT",
+  "image": "schedule/images/b194bc0a4e7bfc25a37bceea.png",
+  "sourceUrl": "",
+  "updated": "2026-11-30T06:18:41.767069Z"
+}

@@ -1,76 +1,59 @@
 {
-  "weekStart": "2026-11-23",
+  "weekStart": "2026-11-30",
   "events": [
     {
-      "title": "MHA: Two Heroes (Movie Part 2)",
-      "platform": "got",
-      "labels": [
-        "G.O.T Games"
-      ],
-      "start": "2026-11-23T18:30:00Z",
-      "status": "confirmed",
-      "url": ""
-    },
-    {
-      "title": "Wuthering Waves 2.5",
-      "platform": "twitch",
-      "labels": [
-        "Twitch",
-        "G.O.T Games"
-      ],
-      "start": "2026-11-24T20:30:00Z",
-      "status": "confirmed",
-      "url": ""
-    },
-    {
-      "title": "My Hero Academia Season 3 E13",
+      "title": "My Hero Academia Season 5 E15",
       "platform": "patreon",
       "labels": [
         "Patreon",
         "G.O.T Games"
       ],
-      "start": "2026-11-25T18:30:00Z",
+      "start": "2026-11-30T18:30:00Z",
       "status": "confirmed",
       "url": ""
     },
     {
-      "title": "ONE PIECE E46-49",
+      "title": "Wuthering Waves 2.6",
+      "platform": "twitch",
+      "labels": [
+        "Twitch",
+        "G.O.T Games"
+      ],
+      "start": "2026-12-01T20:30:00Z",
+      "status": "confirmed",
+      "url": ""
+    },
+    {
+      "title": "My Hero Academia Season 5 E16",
+      "platform": "patreon",
+      "labels": [
+        "Patreon",
+        "G.O.T Games"
+      ],
+      "start": "2026-12-02T18:30:00Z",
+      "status": "confirmed",
+      "url": ""
+    },
+    {
+      "title": "ONE PIECE (E51-53 + TBD)",
       "platform": "rumble",
       "labels": [
         "Rumble"
       ],
-      "start": "2026-11-26T20:30:00Z",
+      "start": "2026-12-03T20:30:00Z",
       "status": "confirmed",
-      "url": "",
-      "patreon_check": {
-        "status": "verified",
-        "message": "All announced episodes were found on Patreon.",
-        "url": "https://www.patreon.com/gotgames/posts/one-piece-46-50-176488388",
-        "posts": [
-          {
-            "title": "⚓ONE PIECE *EPISODES 46-50* | FULL LIVESTREAM REACTION! ⚓",
-            "url": "https://www.patreon.com/gotgames/posts/one-piece-46-50-176488388",
-            "episodes": [
-              46,
-              47,
-              48,
-              49,
-              50
-            ]
-          }
-        ],
-        "covered_episodes": [
-          46,
-          47,
-          48,
-          49
-        ],
-        "extra_episodes": [
-          50
-        ],
-        "checked_at": "2026-11-29T13:42:26.672867Z",
-        "source": "https://www.patreon.com/cw/gotgames/sitemap"
-      }
+      "url": ""
+    },
+    {
+      "title": "Jojo's P7 (SBR) (E12 Mid Season Finale)",
+      "platform": "patreon",
+      "labels": [
+        "Patreon",
+        "G.O.T Games"
+      ],
+      "start": "2026-12-04T18:30:00Z",
+      "status": "confirmed",
+      "url": ""
     },
     {
       "title": "TBD",
@@ -78,50 +61,38 @@
       "labels": [
         "Patreon"
       ],
-      "start": "2026-11-27T18:30:00Z",
+      "start": "2026-12-04T18:30:00Z",
       "status": "confirmed",
       "url": ""
     },
     {
-      "title": "Jojo's P7 (SBR) E11",
+      "title": "My Hero Academia Season 5 E17",
       "platform": "patreon",
       "labels": [
         "Patreon",
         "G.O.T Games"
       ],
-      "start": "2026-11-27T18:30:00Z",
+      "start": "2026-12-05T18:30:00Z",
       "status": "confirmed",
       "url": ""
     },
     {
-      "title": "My Hero Academia Season 4 E14",
-      "platform": "patreon",
-      "labels": [
-        "Patreon",
-        "G.O.T Games"
-      ],
-      "start": "2026-11-28T18:30:00Z",
-      "status": "confirmed",
-      "url": ""
-    },
-    {
-      "title": "Movie night (Chat vote)",
+      "title": "Movie Night",
       "platform": "twitch",
       "labels": [
         "Twitch"
       ],
-      "start": "2026-11-28T20:30:00Z",
+      "start": "2026-12-05T20:30:00Z",
       "status": "confirmed",
       "url": ""
     },
     {
-      "title": "Anime Tournament",
-      "platform": "twitch",
+      "title": "Shangri-La Frontier E1-4",
+      "platform": "rumble",
       "labels": [
-        "Twitch",
-        "G.O.T Games"
+        "Rumble"
       ],
-      "start": "2026-11-29T20:30:00Z",
+      "start": "2026-12-06T20:30:00Z",
       "status": "confirmed",
       "url": ""
     }
@@ -130,20 +101,11 @@
     "Streams at 8:30 PM GMT/3:30 PM EST",
     "Subathon on hold due to twitch, restart with current amount when resolved.",
     "Saturday slot is flexible.",
-    "Tanya to be caught up with as soon as available"
+    "Luke has chosen to do the next MHA movie AFTER season 5"
   ],
   "noStreamDays": [],
   "sourceTimezone": "GMT",
-  "image": "schedule/images/6b06326895e682f3585b0d10.png",
+  "image": "schedule/images/b194bc0a4e7bfc25a37bceea.png",
   "sourceUrl": "",
-  "updated": "2026-11-23T22:53:52.553857Z",
-  "patreonChecked": "2026-11-29T13:42:26.672867Z",
-  "patreonCheckSummary": {
-    "source": "https://www.patreon.com/cw/gotgames/sitemap",
-    "posts_scanned": 500,
-    "events_checked": 1,
-    "verified": 1,
-    "partial": 0,
-    "pending": 0
-  }
+  "updated": "2026-11-30T06:18:41.767069Z"
 }

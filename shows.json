@@ -227,6 +227,32 @@
     "MHA: Two Heroes (Movie Part 2)": {
       "poster": null,
       "searched_as": "MHA: Two Heroes (Movie Part 2)"
+    },
+    "Jojo's P7 (SBR) (E12 Mid Season Finale)": {
+      "poster": null,
+      "searched_as": "Jojo's P7 (SBR) (E12 Mid Season Finale)"
+    },
+    "Movie Night": {
+      "poster": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx793-36e9w8wPXG6g.png",
+      "anilist_id": 793,
+      "matched_name": "xxxHOLiC - A Midsummer Night's Dream",
+      "source": "anilist",
+      "searched_as": "Movie Night"
+    },
+    "ONE PIECE (E51-53 + TBD)": {
+      "poster": null,
+      "searched_as": "ONE PIECE (E51-53 + TBD)"
+    },
+    "Shangri-La Frontier": {
+      "poster": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx151970-xtIx3VqEk02X.jpg",
+      "anilist_id": 151970,
+      "matched_name": "Shangri-La Frontier",
+      "source": "anilist",
+      "searched_as": "Shangri-La Frontier"
+    },
+    "Wuthering Waves 2.6": {
+      "poster": null,
+      "searched_as": "Wuthering Waves 2.6"
     }
   }
 }
