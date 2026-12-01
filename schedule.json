@@ -42,7 +42,19 @@
       ],
       "start": "2026-12-03T20:30:00Z",
       "status": "confirmed",
-      "url": ""
+      "url": "",
+      "patreon_check": {
+        "status": "pending",
+        "message": "No matching Patreon post found yet. The tracker will check again automatically.",
+        "covered_episodes": [],
+        "missing_episodes": [
+          51,
+          52,
+          53
+        ],
+        "checked_at": "2026-12-01T13:53:04.442217Z",
+        "source": "https://www.patreon.com/cw/gotgames/sitemap"
+      }
     },
     {
       "title": "Jojo's P7 (SBR) (E12 Mid Season Finale)",
@@ -94,7 +106,20 @@
       ],
       "start": "2026-12-06T20:30:00Z",
       "status": "confirmed",
-      "url": ""
+      "url": "",
+      "patreon_check": {
+        "status": "pending",
+        "message": "No matching Patreon post found yet. The tracker will check again automatically.",
+        "covered_episodes": [],
+        "missing_episodes": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "checked_at": "2026-12-01T13:53:04.442217Z",
+        "source": "https://www.patreon.com/cw/gotgames/sitemap"
+      }
     }
   ],
   "notes": [
@@ -107,5 +132,14 @@
   "sourceTimezone": "GMT",
   "image": "schedule/images/b194bc0a4e7bfc25a37bceea.png",
   "sourceUrl": "",
-  "updated": "2026-11-30T06:18:41.767069Z"
+  "updated": "2026-11-30T06:18:41.767069Z",
+  "patreonChecked": "2026-12-01T13:53:04.442217Z",
+  "patreonCheckSummary": {
+    "source": "https://www.patreon.com/cw/gotgames/sitemap",
+    "posts_scanned": 500,
+    "events_checked": 2,
+    "verified": 0,
+    "partial": 0,
+    "pending": 2
+  }
 }

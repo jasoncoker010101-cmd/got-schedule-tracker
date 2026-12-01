@@ -1,5 +1,5 @@
 {
-  "updated": "2026-11-29T13:42:26.672867Z",
+  "updated": "2026-12-01T13:53:04.442217Z",
   "checks": {
     "2026-11-12T20:30:00Z|one piece": {
       "status": "verified",
@@ -165,6 +165,31 @@
         50
       ],
       "checked_at": "2026-11-29T13:42:26.672867Z",
+      "source": "https://www.patreon.com/cw/gotgames/sitemap"
+    },
+    "2026-12-03T20:30:00Z|one piece tbd": {
+      "status": "pending",
+      "message": "No matching Patreon post found yet. The tracker will check again automatically.",
+      "covered_episodes": [],
+      "missing_episodes": [
+        51,
+        52,
+        53
+      ],
+      "checked_at": "2026-12-01T13:53:04.442217Z",
+      "source": "https://www.patreon.com/cw/gotgames/sitemap"
+    },
+    "2026-12-06T20:30:00Z|shangri la frontier": {
+      "status": "pending",
+      "message": "No matching Patreon post found yet. The tracker will check again automatically.",
+      "covered_episodes": [],
+      "missing_episodes": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "checked_at": "2026-12-01T13:53:04.442217Z",
       "source": "https://www.patreon.com/cw/gotgames/sitemap"
     }
   }
