@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-03T21:33:31.551314Z",
+  "updated": "2026-12-03T23:22:33.601254Z",
   "platforms": {
     "twitch": true,
     "youtube": false,
@@ -20,13 +20,38 @@
     "rumble": {
       "ok": true,
       "live": true,
-      "title": "\ud83c\udfc6\ud83c\udfc6 THE AN*ME REACTOR KING OF THE WORLD IS HERE!!! \ud83c\udfc6\ud83c\udfc6",
+      "page_checked": 2,
+      "next_page": 3,
+      "streams_scanned": 25,
+      "live_candidates": [
+        {
+          "title": "HUANG ADMITS CHIP SMUGGLING, TRUMP SIGNS PERMITTING REFORM | JUST THE NEWS",
+          "channel_name": "RealAmericasVoice",
+          "channel_url": "https://rumble.com/user/RealAmericasVoice"
+        },
+        {
+          "title": "Spedytor Wislak",
+          "channel_name": "Wislak_Tv",
+          "channel_url": "https://rumble.com/user/Wislak_Tv"
+        },
+        {
+          "title": "Patriots' Soapbox NEWS - LIVE 24/7!",
+          "channel_name": "PSBNews",
+          "channel_url": "https://rumble.com/user/PSBNews"
+        },
+        {
+          "title": "HisGlory.me 24/7",
+          "channel_name": "His Glory TV",
+          "channel_url": "https://rumble.com/c/HGTV"
+        },
+        {
+          "title": "Your First Ministry Is Under Your Own Roof | Ephesians 5:22\u201333",
+          "channel_name": "The Last Word With Todd Spears",
+          "channel_url": "https://rumble.com/c/HotSeatTodd"
+        }
+      ],
       "url": "https://rumble.com/v7jc3le--the-anme-reactor-king-of-the-world-is-here-.html",
       "channel_url": "https://rumble.com/c/GOTGames",
-      "channel_name": "G.O.T Games",
-      "viewers": 368,
-      "page_checked": 1,
-      "next_page": 2,
       "session_state": "live",
       "message": "Rumble is live."
     }
@@ -38,8 +63,8 @@
     "state": "live",
     "twitch_seen_live": true,
     "rumble_seen_live": true,
-    "rumble_page": 2,
-    "next_rumble_check_at": "2026-12-03T21:38:31.551314Z",
+    "rumble_page": 3,
+    "next_rumble_check_at": "2026-12-03T23:27:33.601254Z",
     "message": "Rumble is live.",
     "rumble_stream_url": "https://rumble.com/v7jc3le--the-anme-reactor-king-of-the-world-is-here-.html",
     "rumble_stream_title": "\ud83c\udfc6\ud83c\udfc6 THE AN*ME REACTOR KING OF THE WORLD IS HERE!!! \ud83c\udfc6\ud83c\udfc6"
