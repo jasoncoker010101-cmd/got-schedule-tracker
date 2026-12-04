@@ -1,15 +1,14 @@
 {
-  "updated": "2026-12-03T23:22:33.601254Z",
+  "updated": "2026-12-04T01:36:00.095811Z",
   "platforms": {
-    "twitch": true,
+    "twitch": false,
     "youtube": false,
-    "rumble": true
+    "rumble": false
   },
   "details": {
     "twitch": {
       "ok": true,
-      "live": true,
-      "title": "\ud83d\udd25\ud83d\udd25 DON'T LOOK.... IT'S THE CHEEKIEST OF *ANIME* TIME!\ud83d\udd25\ud83d\udd25",
+      "live": false,
       "url": "https://www.twitch.tv/gotgames_tb"
     },
     "youtube": {
@@ -19,54 +18,26 @@
     },
     "rumble": {
       "ok": true,
-      "live": true,
-      "page_checked": 2,
-      "next_page": 3,
-      "streams_scanned": 25,
-      "live_candidates": [
-        {
-          "title": "HUANG ADMITS CHIP SMUGGLING, TRUMP SIGNS PERMITTING REFORM | JUST THE NEWS",
-          "channel_name": "RealAmericasVoice",
-          "channel_url": "https://rumble.com/user/RealAmericasVoice"
-        },
-        {
-          "title": "Spedytor Wislak",
-          "channel_name": "Wislak_Tv",
-          "channel_url": "https://rumble.com/user/Wislak_Tv"
-        },
-        {
-          "title": "Patriots' Soapbox NEWS - LIVE 24/7!",
-          "channel_name": "PSBNews",
-          "channel_url": "https://rumble.com/user/PSBNews"
-        },
-        {
-          "title": "HisGlory.me 24/7",
-          "channel_name": "His Glory TV",
-          "channel_url": "https://rumble.com/c/HGTV"
-        },
-        {
-          "title": "Your First Ministry Is Under Your Own Roof | Ephesians 5:22\u201333",
-          "channel_name": "The Last Word With Todd Spears",
-          "channel_url": "https://rumble.com/c/HotSeatTodd"
-        }
-      ],
+      "live": false,
+      "skipped": "Twitch stream ended",
       "url": "https://rumble.com/v7jc3le--the-anme-reactor-king-of-the-world-is-here-.html",
       "channel_url": "https://rumble.com/c/GOTGames",
-      "session_state": "live",
-      "message": "Rumble is live."
+      "session_state": "ended",
+      "message": "The Twitch stream ended, so this Rumble event is marked ended."
     }
   },
   "rumble_session": {
     "event_key": "2026-12-03T20:30:00Z|rumble|ONE PIECE (E51-53 + TBD)",
     "title": "ONE PIECE (E51-53 + TBD)",
     "scheduled_start": "2026-12-03T20:30:00Z",
-    "state": "live",
+    "state": "ended",
     "twitch_seen_live": true,
     "rumble_seen_live": true,
     "rumble_page": 3,
-    "next_rumble_check_at": "2026-12-03T23:27:33.601254Z",
-    "message": "Rumble is live.",
+    "next_rumble_check_at": null,
+    "message": "The Twitch stream ended, so this Rumble event is marked ended.",
     "rumble_stream_url": "https://rumble.com/v7jc3le--the-anme-reactor-king-of-the-world-is-here-.html",
-    "rumble_stream_title": "\ud83c\udfc6\ud83c\udfc6 THE AN*ME REACTOR KING OF THE WORLD IS HERE!!! \ud83c\udfc6\ud83c\udfc6"
+    "rumble_stream_title": "\ud83c\udfc6\ud83c\udfc6 THE AN*ME REACTOR KING OF THE WORLD IS HERE!!! \ud83c\udfc6\ud83c\udfc6",
+    "ended_at": "2026-12-04T01:36:00.095811Z"
   }
 }
