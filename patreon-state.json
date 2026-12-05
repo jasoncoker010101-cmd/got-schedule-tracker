@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-05T04:42:20.485268Z",
+  "updated": "2026-12-05T06:39:25.629329Z",
   "checks": {
     "2026-11-12T20:30:00Z|one piece": {
       "status": "verified",
@@ -176,7 +176,7 @@
         52,
         53
       ],
-      "checked_at": "2026-12-05T04:42:20.485268Z",
+      "checked_at": "2026-12-05T06:39:25.629329Z",
       "source": "https://www.patreon.com/cw/gotgames/sitemap"
     },
     "2026-12-06T20:30:00Z|shangri la frontier": {
@@ -189,7 +189,7 @@
         3,
         4
       ],
-      "checked_at": "2026-12-05T04:42:20.485268Z",
+      "checked_at": "2026-12-05T06:39:25.629329Z",
       "source": "https://www.patreon.com/cw/gotgames/sitemap"
     }
   }
