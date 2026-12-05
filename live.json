@@ -1,15 +1,14 @@
 {
-  "updated": "2026-12-05T22:55:56.898564Z",
+  "updated": "2026-12-05T23:42:54.390479Z",
   "platforms": {
-    "twitch": true,
+    "twitch": false,
     "youtube": false,
     "rumble": false
   },
   "details": {
     "twitch": {
       "ok": true,
-      "live": true,
-      "title": "\ud83c\udf7f\ud83c\udf7f HUGE *CHAT VOTED* MOVIE STREAM!!! \ud83c\udf7f\ud83c\udf7f !VPN !STORE",
+      "live": false,
       "url": "https://www.twitch.tv/gotgames_tb"
     },
     "youtube": {
