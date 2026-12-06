@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-06T03:49:31.291918Z",
+  "updated": "2026-12-06T04:53:34.449037Z",
   "platforms": {
     "twitch": false,
     "youtube": false,
@@ -9,11 +9,13 @@
     "twitch": {
       "ok": true,
       "live": false,
+      "skipped": "No scheduled stream in the live-check window",
       "url": "https://www.twitch.tv/gotgames_tb"
     },
     "youtube": {
       "ok": true,
       "live": false,
+      "skipped": "No scheduled stream in the live-check window",
       "url": "https://www.youtube.com/@GOTGames/live"
     },
     "rumble": {
