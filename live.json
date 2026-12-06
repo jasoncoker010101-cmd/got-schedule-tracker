@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-06T20:27:20.151760Z",
+  "updated": "2026-12-06T21:25:23.799614Z",
   "platforms": {
     "twitch": true,
     "youtube": false,
@@ -20,34 +20,34 @@
     "rumble": {
       "ok": true,
       "live": false,
-      "page_checked": 1,
-      "next_page": 2,
+      "page_checked": 2,
+      "next_page": 3,
       "streams_scanned": 25,
       "live_candidates": [
         {
-          "title": "\ud83d\udd34Trump's \"SUNDAY SURPRISE\" has Dems. in TOTAL PANIC.\ud83d\udd34",
-          "channel_name": "MattMorseTV",
-          "channel_url": "https://rumble.com/c/MattMorseTV"
+          "title": "STREAM ALCOOL FEAT D17 ET LES ZOURS II Start 7000\u20ac Celsius !celsius !site !discord",
+          "channel_name": "AdelMontanna",
+          "channel_url": "https://rumble.com/user/AdelMontanna"
         },
         {
-          "title": "RT DE Live-TV",
-          "channel_name": "RT DE",
-          "channel_url": "https://rumble.com/c/RTDE"
+          "title": "REWIND: Mel K + Wanda Alger + Mikki Willis + Andrew Crapuchettes + Clay Clark + Prophetic Report | The Flyover Show 24-Hour Marathon",
+          "channel_name": "Flyover Conservatives",
+          "channel_url": "https://rumble.com/c/FlyoverConservatives"
         },
         {
-          "title": "Alex Jones Live",
-          "channel_name": "The Alex Jones Show Live",
-          "channel_url": "https://rumble.com/c/TheAlexJonesShowLive"
+          "title": "This One Ain't SCHLOCK!!",
+          "channel_name": "CecilSays",
+          "channel_url": "https://rumble.com/user/CecilSays"
         },
         {
-          "title": "MatrixQdeBreaker X Spaceshot-12/6/26 (1pm)",
-          "channel_name": "Spaceshot76",
-          "channel_url": "https://rumble.com/user/Spaceshot76"
+          "title": "The Nationalist A-Team - GTA VI: Cucked Boyfriend Simulator",
+          "channel_name": "Mark Collett",
+          "channel_url": "https://rumble.com/c/MarkCollett"
         },
         {
-          "title": "WAS CREATION THE FIRST UNIVERSAL STARTUP? \ud83c\udf0d | The Untold Business Lessons of Genesis \u2013 LIVE!",
-          "channel_name": "CASHCHAT LTD",
-          "channel_url": "https://rumble.com/c/ONLINEBOOKS"
+          "title": "ALEX JONES NETWORK LIVE - THERE'S A WAR ON FOR YOUR MIND!",
+          "channel_name": "ALEX JONES NETWORK LIVE - THERE'S A WAR ON FOR YOUR MIND!",
+          "channel_url": "https://rumble.com/c/AlexJonesNetworkLive"
         }
       ],
       "url": "https://rumble.com/c/GOTGames",
@@ -63,8 +63,8 @@
     "state": "waiting",
     "twitch_seen_live": true,
     "rumble_seen_live": false,
-    "rumble_page": 2,
-    "next_rumble_check_at": "2026-12-06T20:32:20.151760Z",
+    "rumble_page": 3,
+    "next_rumble_check_at": "2026-12-06T21:30:23.799614Z",
     "message": "GOT Games is live on Twitch. Rumble is expected to start soon."
   }
 }
