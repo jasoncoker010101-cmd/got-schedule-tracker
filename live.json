@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-06T23:14:19.405921Z",
+  "updated": "2026-12-07T00:04:17.366632Z",
   "platforms": {
     "twitch": false,
     "youtube": false,
@@ -19,7 +19,7 @@
     "rumble": {
       "ok": true,
       "live": false,
-      "skipped": "Twitch stream ended",
+      "skipped": "This scheduled Rumble session has already ended",
       "url": "https://rumble.com/c/GOTGames",
       "channel_url": "https://rumble.com/c/GOTGames",
       "session_state": "ended",
