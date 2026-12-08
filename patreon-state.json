@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-08T20:21:53.234695Z",
+  "updated": "2026-12-08T21:17:18.038351Z",
   "checks": {
     "2026-11-12T20:30:00Z|one piece": {
       "status": "verified",
@@ -176,7 +176,7 @@
         52,
         53
       ],
-      "checked_at": "2026-12-08T20:21:53.234695Z",
+      "checked_at": "2026-12-08T21:17:18.038351Z",
       "source": "https://www.patreon.com/cw/gotgames/sitemap"
     },
     "2026-12-06T20:30:00Z|shangri la frontier": {
@@ -202,7 +202,7 @@
         4
       ],
       "extra_episodes": [],
-      "checked_at": "2026-12-08T20:21:53.234695Z",
+      "checked_at": "2026-12-08T21:17:18.038351Z",
       "source": "https://www.patreon.com/cw/gotgames/sitemap"
     }
   }
