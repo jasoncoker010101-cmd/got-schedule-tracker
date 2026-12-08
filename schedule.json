@@ -52,7 +52,7 @@
           52,
           53
         ],
-        "checked_at": "2026-12-07T08:01:07.176696Z",
+        "checked_at": "2026-12-08T13:58:49.124845Z",
         "source": "https://www.patreon.com/cw/gotgames/sitemap"
       }
     },
@@ -108,16 +108,29 @@
       "status": "confirmed",
       "url": "",
       "patreon_check": {
-        "status": "pending",
-        "message": "No matching Patreon post found yet. The tracker will check again automatically.",
-        "covered_episodes": [],
-        "missing_episodes": [
+        "status": "verified",
+        "message": "All announced episodes were found on Patreon.",
+        "url": "https://www.patreon.com/gotgames/posts/shangri-la-1-4-177467422",
+        "posts": [
+          {
+            "title": "⚔️ SHANGRI-LA FRONTIER ⚔️ EPISODES 1-4 | FULL REACTION!",
+            "url": "https://www.patreon.com/gotgames/posts/shangri-la-1-4-177467422",
+            "episodes": [
+              1,
+              2,
+              3,
+              4
+            ]
+          }
+        ],
+        "covered_episodes": [
           1,
           2,
           3,
           4
         ],
-        "checked_at": "2026-12-07T08:01:07.176696Z",
+        "extra_episodes": [],
+        "checked_at": "2026-12-08T13:58:49.124845Z",
         "source": "https://www.patreon.com/cw/gotgames/sitemap"
       }
     }
@@ -133,13 +146,13 @@
   "image": "schedule/images/b194bc0a4e7bfc25a37bceea.png",
   "sourceUrl": "",
   "updated": "2026-11-30T06:18:41.767069Z",
-  "patreonChecked": "2026-12-07T08:01:07.176696Z",
+  "patreonChecked": "2026-12-08T13:58:49.124845Z",
   "patreonCheckSummary": {
     "source": "https://www.patreon.com/cw/gotgames/sitemap",
     "posts_scanned": 500,
     "events_checked": 2,
-    "verified": 0,
+    "verified": 1,
     "partial": 0,
-    "pending": 2
+    "pending": 1
   }
 }
