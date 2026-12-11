@@ -246,20 +246,20 @@
       const fiveMinuteEpisodes = Number(xpResult.data?.watch_5_count || 0);
       const twentyMinuteEpisodes = Number(xpResult.data?.watch_20_count || 0);
       const achievements = [
-        ["First Five","Watch 5 genuine minutes in an episode",1,fiveMinuteEpisodes,0],
-        ["Settled In","Watch 20 genuine minutes in an episode",1,twentyMinuteEpisodes,1],
-        ["First Finish","Complete an episode after watching at least 90%",1,completed.length,2],
-        ["Binge Starter","Complete 10 episodes",10,completed.length,0],
-        ["Anime Regular","Complete 25 episodes",25,completed.length,1],
-        ["Dedicated Viewer","Complete 50 episodes",50,completed.length,2],
-        ["Century Club","Complete 100 episodes",100,completed.length,2],
-        ["Explorer","Complete episodes from 1 anime",1,animeCount,0],
-        ["Variety Seeker","Complete episodes from 5 anime",5,animeCount,1],
-        ["Anime Adventurer","Complete episodes from 10 anime",10,animeCount,2]
+        ["First Five","Watch 5 genuine minutes in an episode",1,fiveMinuteEpisodes,"clock-countdown","first-five"],
+        ["Settled In","Watch 20 genuine minutes in an episode",1,twentyMinuteEpisodes,"hourglass-wait","settled-in"],
+        ["First Finish","Complete an episode after watching at least 90%",1,completed.length,"winner-trophy","first-finish"],
+        ["Binge Starter","Complete 10 episodes",10,completed.length,"film-movie","binge-starter"],
+        ["Anime Regular","Complete 25 episodes",25,completed.length,"crown-emperor","anime-regular"],
+        ["Dedicated Viewer","Complete 50 episodes",50,completed.length,"fire","dedicated-viewer"],
+        ["Century Club","Complete 100 episodes",100,completed.length,"gem","century-club"],
+        ["Explorer","Complete episodes from 1 anime",1,animeCount,"markers-rose-1","explorer"],
+        ["Variety Seeker","Complete episodes from 5 anime",5,animeCount,"markers-location","variety-seeker"],
+        ["Anime Adventurer","Complete episodes from 10 anime",10,animeCount,"creature-dragon","anime-adventurer"]
       ];
-      achievements.forEach(([name,desc,goal,value,sprite]) => {
+      achievements.forEach(([name,desc,goal,value,iconName,badgeKey]) => {
         const item = document.createElement("article"); item.className = "got-achievement" + (value >= goal ? " unlocked" : "");
-        const icon = document.createElement("span"); icon.className = "got-achievement-icon"; icon.dataset.sprite = String(sprite); icon.setAttribute("aria-label", name + " badge"); icon.title = name;
+        const icon = document.createElement("span"); icon.className = "got-achievement-icon pi pi-" + iconName; icon.dataset.badge = badgeKey; icon.setAttribute("role", "img"); icon.setAttribute("aria-label", name + " badge"); icon.title = name;
         const copy = document.createElement("div"); const strong = document.createElement("strong"); strong.textContent = name;
         const small = document.createElement("span"); small.textContent = desc;
         const progress = document.createElement("small"); progress.textContent = Math.min(value,goal) + " / " + goal;
