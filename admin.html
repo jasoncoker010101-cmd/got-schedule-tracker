@@ -2086,8 +2086,9 @@ function renderPlaylistReviewQueue(){
   const note=document.createElement("p");note.textContent=item.review_note||"Episode details detected. Confirm the season and episode before publishing.";
   const state=document.createElement("div");state.className="review-state-note";state.textContent=duplicate?"DUPLICATE WARNING · "+duplicate:verified?"VERIFIED MATCH · eligible for bulk approval":"MANUAL CHECK · confirm anime, season, episode, and confidence before approving";
   const fields=document.createElement("div");fields.className="review-fields";
+  let identityBox=null;
   if(!item.anilist_id||Number(item.confidence||0)<90){
-   const identityBox=document.createElement("div");identityBox.className="review-fields";identityBox.style.marginTop="10px";
+   identityBox=document.createElement("div");identityBox.className="review-fields";identityBox.style.marginTop="10px";
    const titleLabel=document.createElement("label");titleLabel.style.flex="2 1 220px";titleLabel.textContent="Anime title / catalogue search";
    const titleInput=document.createElement("input");titleInput.type="search";titleInput.value=item.anime_title||"";titleInput.placeholder="Search the anime title";titleLabel.append(titleInput);
    const idLabel=document.createElement("label");idLabel.textContent="AniList ID (optional)";
@@ -2118,6 +2119,7 @@ function renderPlaylistReviewQueue(){
     }catch(error){identityStatus.textContent="Anime search failed: "+(error?.message||String(error));}
     finally{searchButton.disabled=false;searchButton.textContent="Search anime catalogs";}
    });
+   titleInput.addEventListener("input",()=>{matchSelect.value="";idInput.value="";});
    matchSelect.addEventListener("change",()=>{
     const choice=choicesById.get(matchSelect.value);
     if(choice){titleInput.value=choice.title;idInput.value=String(choice.id);}
@@ -2140,7 +2142,6 @@ function renderPlaylistReviewQueue(){
     }catch(error){identityStatus.textContent="Could not save anime match: "+(error?.message||String(error));saveIdentity.disabled=false;saveIdentity.textContent="Confirm anime match";}
    });
    identityBox.append(titleLabel,idLabel,searchButton,matchSelect,saveIdentity,identityStatus);
-   card.append(identityBox);
   }
   const seasonLabel=document.createElement("label");seasonLabel.textContent="Season";
   const season=document.createElement("input");season.type="number";season.min="1";season.step="1";season.placeholder="Season";season.value=item.season_number??"";seasonLabel.append(season);
@@ -2173,7 +2174,7 @@ function renderPlaylistReviewQueue(){
     await loadPlaylistReviewQueue();health().catch(error=>console.warn("Dashboard health refresh failed after playlist review action:",error));
    }catch(error){$("playlistReviewMessage").textContent="Could not delete review item: "+(error?.message||String(error));del.disabled=false;del.textContent="Delete";}
   });
-  actions.append(add,del);card.append(top,meta,note,state,fields,actions);root.append(card);
+  actions.append(add,del);card.append(top,meta,note,state);if(identityBox)card.append(identityBox);card.append(fields,actions);root.append(card);
  }
  updateReviewBulkControls(rows);
 }
