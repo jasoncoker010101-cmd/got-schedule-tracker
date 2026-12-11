@@ -1,0 +1,94 @@
+{
+  "weekStart": "2026-12-07",
+  "events": [
+    {
+      "title": "My Hero Academia Season 5 E18",
+      "platform": "patreon",
+      "labels": [
+        "Patreon"
+      ],
+      "start": "2026-12-07T18:30:00Z",
+      "status": "confirmed",
+      "url": ""
+    },
+    {
+      "title": "Wuthering Waves 2.6",
+      "platform": "twitch",
+      "labels": [
+        "Twitch"
+      ],
+      "start": "2026-12-08T18:30:00Z",
+      "status": "confirmed",
+      "url": ""
+    },
+    {
+      "title": "My Hero Academia Season 5 E19",
+      "platform": "patreon",
+      "labels": [
+        "Patreon"
+      ],
+      "start": "2026-12-09T18:30:00Z",
+      "status": "confirmed",
+      "url": ""
+    },
+    {
+      "title": "ONE PIECE E64-68",
+      "platform": "other",
+      "labels": [],
+      "start": "2026-12-10T20:30:00Z",
+      "status": "confirmed",
+      "url": ""
+    },
+    {
+      "title": "TBD",
+      "platform": "other",
+      "labels": [],
+      "start": "2026-12-11T18:30:00Z",
+      "status": "confirmed",
+      "url": ""
+    },
+    {
+      "title": "My Hero Academia Season 5 E20",
+      "platform": "patreon",
+      "labels": [
+        "Patreon"
+      ],
+      "start": "2026-12-12T18:30:00Z",
+      "status": "confirmed",
+      "url": ""
+    },
+    {
+      "title": "Anime Mix (Tanya S2 E10-12 / Dr Stone S4 EQ)",
+      "platform": "other",
+      "labels": [],
+      "start": "2026-12-12T20:30:00Z",
+      "status": "confirmed",
+      "url": ""
+    },
+    {
+      "title": "Shangri-La Frontier E5-8",
+      "platform": "other",
+      "labels": [],
+      "start": "2026-12-13T20:30:00Z",
+      "status": "confirmed",
+      "url": ""
+    }
+  ],
+  "notes": [
+    "as at 8:30 PM GMT/3:30 PM EST",
+    "hon on hold due to twitch, restart with current amount when resolved.",
+    "lay slot is flexible.",
+    "as chosen to do the next MHA movie AFTER season 5"
+  ],
+  "noStreamDays": [],
+  "sourceTimezone": "GMT",
+  "image": "schedule/images/bcf93003a9be26f6c4c28eb1.png",
+  "sourceUrl": "https://www.youtube.com/post/Ugkx9_qN2QLHtrzjAJyqgr_VDd4Tv8h9aIa-",
+  "updated": "2026-12-11T08:55:09.673556Z",
+  "source": "youtube_community",
+  "youtubeSource": {
+    "postId": "Ugkx9_qN2QLHtrzjAJyqgr_VDd4Tv8h9aIa-",
+    "postUrl": "https://www.youtube.com/post/Ugkx9_qN2QLHtrzjAJyqgr_VDd4Tv8h9aIa-",
+    "publishedAt": "2026-12-07T08:55:09.673556Z"
+  }
+}
