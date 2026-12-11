@@ -65,10 +65,6 @@ function excludedContent(title: string): boolean {
   return /\b(movie|film|soundtrack|ost|opening|ending|theme song|trailer|teaser|recap|compilation|amv|music video|review|analysis|special|ova|documentary|best moments|funny moments)\b/i.test(title);
 }
 
-function isOnePieceAnime(value: string): boolean {
-  return /\bone\s*piece\b/i.test(value);
-}
-
 function romanToNumber(value: string): number | null {
   const roman = value.toUpperCase();
   if (!/^(?=.)M{0,3}(CM|CD|D?C{0,3})(XC|XL|L?X{0,3})(IX|IV|V?I{0,3})$/.test(roman)) return null;
@@ -711,7 +707,6 @@ Deno.serve(async (req: Request) => {
             const anime = matchKnownAnime(video.title, knownAnime);
             const inferredTitle = anime ? null : inferAnimeTitleFromEpisodeVideo(video.title);
             if (!anime && !inferredTitle) continue;
-            if (isOnePieceAnime(anime?.anime_title ?? inferredTitle ?? video.title) || isOnePieceAnime(video.title)) continue;
             latestChannelCandidates.push({
               youtube_video_id: video.id,
               youtube_url: `https://www.youtube.com/watch?v=${video.id}`,
@@ -780,13 +775,11 @@ Deno.serve(async (req: Request) => {
     for (const [key, result] of identityRows) identityByTitle.set(key, result);
 
     const allCandidates = combinedRawCandidates.flatMap((item) => {
-      if (isOnePieceAnime(item.anime_title) || isOnePieceAnime(item.video_title)) return [];
       const description = descriptions.get(item.youtube_video_id) ?? "";
       const identity = identityByTitle.get(normalizeAnimeName(item.anime_title));
       const identityConfirmed = identity?.status === "matched" && identity.confidence >= 90 && identity.anilist_id !== null;
       const animeTitle = identityConfirmed ? identity.title : item.anime_title;
       const parsed = parseEpisode(item.video_title, animeTitle, description);
-      if (!parsed && excludedContent(item.video_title)) return [];
 
       const start = parsed?.start ?? null, end = parsed?.end ?? null;
       let season = parsed?.season ?? null;
@@ -811,6 +804,8 @@ Deno.serve(async (req: Request) => {
         reviewNote = identity?.status === "ambiguous"
           ? "Anime title is ambiguous across the available catalogs. " + identity.note
           : "Anime identity could not be confirmed. " + (identity?.note ?? "No catalog result was available.");
+      } else if (excludedContent(item.video_title)) {
+        reviewNote = "Anime identified as " + animeTitle + ", but this appears to be a movie, OVA, opening, ending, recap, or other non-episode upload. It was kept for review rather than silently discarded or assigned to a TV episode.";
       } else if (!episodeKnown) {
         reviewNote = "Anime identified as " + animeTitle + " using " + (identity?.sources.join(" + ") || "the G.O.T. catalogue") +
           ", but no reliable episode number or range was found. Set the episode before publishing.";
@@ -885,7 +880,7 @@ Deno.serve(async (req: Request) => {
 
       for (const item of autoEligible) {
         const anilistId = Number(item.anilist_id);
-        if (!Number.isInteger(anilistId) || anilistId < 1 || isOnePieceAnime(item.anime_title)) {
+        if (!Number.isInteger(anilistId) || anilistId < 1) {
           autoSkipped++;
           autoReviewNotes.set(item.youtube_video_id, "Anime identity is not confirmed against AniList; owner review required.");
           continue;
