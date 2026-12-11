@@ -32,6 +32,10 @@ jobs:
         with:
           path: .
 
+      # Give GitHub's artifact metadata API time to expose the uploaded Pages bundle.
+      - name: Wait for Pages artifact registration
+        run: sleep 10
+
       - name: Publish website
         id: deployment
         uses: actions/deploy-pages@v4
