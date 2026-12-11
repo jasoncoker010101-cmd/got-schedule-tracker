@@ -65,7 +65,8 @@ function render(){
 }
 $("loginForm").addEventListener("submit",async e=>{e.preventDefault();say("Signing in…");const {error}=await client.auth.signInWithPassword({email:$("email").value,password:$("password").value});if(error){say(error.message,true);return}await verify()});
 $("logout").addEventListener("click",async()=>{await client.auth.signOut();rows=[];showOwner(false);say("Signed out.")});
-$("search").addEventListener("input",render);\n$("checkPatreon").addEventListener("click",checkPatreon);
+$("search").addEventListener("input",render);
+$("checkPatreon").addEventListener("click",checkPatreon);
 verify();
 })();
 </script></body></html>
