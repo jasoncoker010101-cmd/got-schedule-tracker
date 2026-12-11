@@ -150,6 +150,7 @@ def parse_image(path, posted):
             m = re.fullmatch(r"(\d{1,2}):?(\d{2})", t)
             title = re.sub(r"\s+", " ", title.replace("£", "E")).strip()
             title = title.replace("Dr Strone", "Dr Stone")
+            title = re.sub(r"\\bEQ\\b", "E9", title)
             title = re.sub(r"[^\w)\]!?.]+$", "", title)
             if not m and re.match(r"^(no\s+streams?|no\s+events?|day\s+off)\b", title, re.I):
                 no_stream.append(day.isoformat())
