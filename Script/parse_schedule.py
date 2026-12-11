@@ -110,6 +110,7 @@ def parse_image(path, posted):
         raise ValueError("The posting timestamp needs a timezone")
     im = Image.open(path).convert("RGB")
     s = im.width / 1152
+    square_layout = 900 <= im.width <= 1100 and im.height >= im.width * 0.9
     boxes = day_boxes(im, s)
     if len(boxes) != 7:
         raise ValueError(f"Expected 7 weekday boxes; detected {len(boxes)}")
@@ -118,7 +119,7 @@ def parse_image(path, posted):
     header_text = ocr(header, 6)
     monday = monday_from_header(header_text, posted)
     zone_text = ocr(im.crop((int(390 * s), int(top - 58 * s), int(760 * s), int(top - 29 * s))), 7, scale=4)
-    zone_match = re.search(r"\b(GMT|UTC|BST|EST|EDT)\b", zone_text.upper())
+    zone_match = re.search(r"\b(GMT|UTC|BST|EST|EDT)\b", (zone_text + " " + header_text).upper())
     if not zone_match:
         raise ValueError("Cannot verify the timezone printed on the schedule")
     zone = zone_match.group(1)
@@ -127,19 +128,25 @@ def parse_image(path, posted):
     events, no_stream, seen = [], [], set()
     for i, (y0, y1) in enumerate(boxes):
         cy = (y0 + y1) / 2
-        label_img = im.crop((int(24 * s), int(cy - 24 * s), int(106 * s), int(cy + 24 * s)))
-        label_img = label_img.convert("L").point(lambda value: 255 if value > 120 else 0)
-        label = ocr(label_img, 7, "MONTUEWDHFRISA", 4).upper()
-        if label != DAYS[i]:
-            raise ValueError(f"Could not verify weekday box {i + 1} ({DAYS[i]})")
+        if not square_layout:
+            label_img = im.crop((int(24 * s), int(cy - 24 * s), int(106 * s), int(cy + 24 * s)))
+            label_img = label_img.convert("L").point(lambda value: 255 if value > 120 else 0)
+            label = ocr(label_img, 7, "MONTUEWDHFRISA", 4).upper()
+            if label != DAYS[i]:
+                raise ValueError(f"Could not verify weekday box {i + 1} ({DAYS[i]})")
         day = monday + dt.timedelta(days=i)
         rows = max(1, round((y1 - y0 + 4) / (ROW_H * s)))
         for r in range(rows):
             yc = y0 + (r + 0.5) * (y1 - y0 + 1) / rows
-            t = ocr(im.crop((int(224 * s), int(yc - 14 * s), int(288 * s), int(yc + 14 * s))),
-                    7, "0123456789:", 4)
-            m = re.fullmatch(r"(\d{1,2}):?(\d{2})", t)
-            title = ocr(im.crop((int(290 * s), int(yc - 18 * s), int(1035 * s), int(yc + 18 * s))), 7)
+            if square_layout:
+                time_crop = im.crop((int(130 * s), int(yc - 16 * s), int(240 * s), int(yc + 16 * s)))
+                title_crop = im.crop((int(245 * s), int(yc - 18 * s), int(1000 * s), int(yc + 18 * s)))
+                t = ocr(time_crop, 7, "0123456789:", 6)
+                title = ocr(title_crop, 7, None, 4)
+            else:
+                t = ocr(im.crop((int(224 * s), int(yc - 14 * s), int(288 * s), int(yc + 14 * s))),
+                        7, "0123456789:", 4)
+                title = ocr(im.crop((int(290 * s), int(yc - 18 * s), int(1035 * s), int(yc + 18 * s))), 7)
             title = re.sub(r"\s+", " ", title.replace("£", "E")).strip()
             title = re.sub(r"[^\w)\]!?.]+$", "", title)
             if not m and re.match(r"^(no\s+streams?|no\s+events?|day\s+off)\b", title, re.I):
