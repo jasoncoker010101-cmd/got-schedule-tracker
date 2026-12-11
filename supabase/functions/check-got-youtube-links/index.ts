@@ -816,8 +816,12 @@ Deno.serve(async (req: Request) => {
 
     const identityByTitle = new Map<string, AnimeIdentity>();
     const titleGroups = new Map<string, { title: string; videoTitle: string; preferredId: number | null; mappingAmbiguous: boolean }>();
+    const identityGroupKey = (item: { anime_title: string; video_title: string; youtube_video_id: string }) => {
+      const seasonHint = extractSeasonHint(item.video_title, descriptions.get(item.youtube_video_id) ?? "");
+      return normalizeAnimeName(item.anime_title) + "|season:" + String(seasonHint ?? "unknown");
+    };
     for (const item of combinedRawCandidates) {
-      const key = normalizeAnimeName(item.anime_title);
+      const key = identityGroupKey(item);
       if (!key || titleGroups.has(key)) continue;
       const knownMatches = matchKnownAnimeCandidates(item.anime_title, knownAnime);
       const uniqueKnownIds = [...new Set(knownMatches.map((entry) => entry.anilist_id))];
@@ -844,7 +848,7 @@ Deno.serve(async (req: Request) => {
 
     const allCandidates = combinedRawCandidates.flatMap((item) => {
       const description = descriptions.get(item.youtube_video_id) ?? "";
-      const identity = identityByTitle.get(normalizeAnimeName(item.anime_title));
+      const identity = identityByTitle.get(identityGroupKey(item));
       const identityConfirmed = identity?.status === "matched" && identity.confidence >= 90 && identity.anilist_id !== null;
       const animeTitle = identityConfirmed ? identity.title : item.anime_title;
       const parsed = parseEpisode(item.video_title, animeTitle, description);
