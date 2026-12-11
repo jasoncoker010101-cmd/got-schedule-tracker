@@ -93,6 +93,37 @@ button.ghost{background:transparent}
 }
 @media(prefers-reduced-motion:reduce){.chat-log{scroll-behavior:auto}}
 
+
+/* Chat polish and provider health */
+.provider-strip{flex:0 0 auto;display:flex;align-items:center;gap:8px;min-height:42px;padding:6px clamp(12px,3vw,32px);overflow-x:auto;border-bottom:1px solid var(--line);background:rgba(11,18,26,.78);scrollbar-width:thin}
+.provider-chip{display:inline-flex;align-items:center;gap:7px;white-space:nowrap;padding:6px 10px;border:1px solid var(--line);border-radius:999px;background:#101b25;color:#cbd8de;font-size:.72rem}
+.provider-chip .dot{width:7px;height:7px;border-radius:50%;background:#7b8991}
+.provider-chip.ready .dot{background:#79c8a3;box-shadow:0 0 9px #79c8a366}
+.provider-chip.low .dot{background:#f2bd55}.provider-chip.off .dot{background:#e27c72}
+.provider-chip small{color:var(--muted);font-size:.66rem}
+.chat-log{gap:22px;padding-top:26px}
+.chat-message{max-width:900px;gap:0}
+.chat-message .chat-avatar{display:none}
+.chat-message-body{flex:0 1 auto;max-width:min(88%,820px);padding:13px 16px;border:1px solid var(--line);border-radius:17px;background:linear-gradient(145deg,#14212b,#101923);box-shadow:0 8px 24px rgba(0,0,0,.13)}
+.chat-message.user{justify-content:flex-end}
+.chat-message.user .chat-message-body{max-width:min(82%,680px);background:linear-gradient(145deg,rgba(242,189,85,.19),rgba(93,68,29,.19));border-color:rgba(242,189,85,.24);border-bottom-right-radius:5px}
+.chat-message.assistant{justify-content:flex-start}
+.chat-message.assistant .chat-message-body{border-bottom-left-radius:5px}
+.chat-message-body strong{font-size:.72rem;letter-spacing:.035em;color:var(--gold);margin-bottom:8px}
+.chat-message.user .chat-message-body strong{color:#f3c76d;text-align:right}
+.chat-message-body p{line-height:1.72;white-space:normal;overflow-wrap:anywhere;margin:0 0 9px}
+.chat-message-body p:last-child{margin-bottom:0}
+.chat-message-body ul{margin:5px 0 12px;padding-left:22px;color:#dbe4e8;line-height:1.7}
+.chat-message-body li{padding:2px 0}
+.chat-message-body h3{font:700 1rem "Bricolage Grotesque";margin:12px 0 6px;color:#f2bd55}
+.chat-message-body code{font-family:ui-monospace,monospace;font-size:.88em;background:#07111a;border:1px solid var(--line);padding:2px 5px;border-radius:5px}
+.chat-message-body pre{overflow:auto;padding:12px;border:1px solid var(--line);border-radius:10px;background:#07111a;white-space:pre-wrap}
+.chat-message-body pre code{padding:0;border:0}
+.chat-message.assistant.pending .chat-message-body{border-color:rgba(142,220,224,.35)}
+.chat-message.assistant.pending .chat-message-body p{color:var(--cyan)}
+.chat-message-body .message-meta{display:block;margin-top:9px;color:#82949f;font-size:.68rem}
+@media(max-width:1100px){.provider-strip{min-height:38px;padding:5px 10px}.chat-log{padding:15px 12px 12px;gap:15px}.chat-message-body{max-width:94%;padding:12px 13px}.chat-message.user .chat-message-body{max-width:88%}}
+
 </style>
 </head>
 <body>
@@ -117,6 +148,7 @@ button.ghost{background:transparent}
    <div id="aiProviderStatus" class="chat-top-status" role="status">Connected to project context</div>
    <div class="chat-top-actions"><button id="newChatTop" class="ghost" type="button">New chat</button><button class="ghost" id="logout" type="button">Log out</button></div>
   </header>
+  <div id="providerHealth" class="provider-strip" aria-label="AI provider status"><span class="provider-chip">Checking AI providers…</span></div>
   <div class="chat-layout">
    <aside class="chat-sidebar">
     <button id="newChatSide" class="primary new-chat" type="button">＋ New chat</button>
@@ -239,13 +271,25 @@ function saveChatHistory(){
  catch(_error){}
 }
 function scrollChat(){const log=$("aiChatLog");log.scrollTop=log.scrollHeight;}
+function escapeChatHtml(value){return String(value).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/\x27/g,"&#39;");}
+function renderChatText(target,value){
+ const lines=String(value||"").split(/\\r?\\n/);let list=null,paragraph=[];
+ const flush=()=>{if(paragraph.length){const p=document.createElement("p");p.innerHTML=escapeChatHtml(paragraph.join(" ")).replace(/\\*\\*(.+?)\\*\\*/g,"<strong>$1</strong>").replace(/`([^`]+)`/g,"<code>$1</code>");target.append(p);paragraph=[];}};
+ for(const line of lines){const t=line.trim();if(!t){flush();if(list){target.append(list);list=null;}continue;}
+  const bullet=t.match(/^[-*]\\s+(.+)/);if(bullet){flush();if(!list)list=document.createElement("ul");const li=document.createElement("li");li.innerHTML=escapeChatHtml(bullet[1]).replace(/\\*\\*(.+?)\\*\\*/g,"<strong>$1</strong>").replace(/`([^`]+)`/g,"<code>$1</code>");list.append(li);continue;}
+  if(list){target.append(list);list=null;}
+  if(/^#{1,3}\\s+/.test(t)){flush();const h=document.createElement("h3");h.textContent=t.replace(/^#{1,3}\\s+/,"");target.append(h);continue;}
+  paragraph.push(t);
+ }
+ flush();if(list)target.append(list);
+}
 function addChatMessage(role,textValue){
  $("chatWelcome").hidden=true;
  const row=document.createElement("article");row.className="chat-message "+(role==="user"?"user":"assistant");
  const avatar=document.createElement("span");avatar.className="chat-avatar";avatar.textContent=role==="user"?"Y":"G";
  const bodyWrap=document.createElement("div");bodyWrap.className="chat-message-body";
  const who=document.createElement("strong");who.textContent=role==="user"?"You":"G.O.T. AI";
- const body=document.createElement("p");body.textContent=textValue;
+ const body=document.createElement("div");body.className="message-content";renderChatText(body,textValue);
  bodyWrap.append(who,body);row.append(avatar,bodyWrap);$("aiChatLog").append(row);scrollChat();return row;
 }
 function restoreChat(){
@@ -260,7 +304,7 @@ function startNewChat(){
 }
 async function sendAiChat(textValue){
  const {data}=await db.auth.getSession();const token=data.session?.access_token;if(!token)throw new Error("Your owner session expired. Sign in again.");
- const response=await fetch(SUPABASE_URL+"/functions/v1/site-doctor-chat",{method:"POST",headers:{"Content-Type":"application/json","apikey":SUPABASE_KEY,"Authorization":"Bearer "+token},body:JSON.stringify({message:textValue,history:aiChatHistory.slice(-8)})});
+ const response=await fetch(SUPABASE_URL+"/functions/v1/site-doctor-chat",{method:"POST",headers:{"Content-Type":"application/json","apikey":SUPABASE_KEY,"Authorization":"Bearer "+token},body:JSON.stringify({message:textValue,history:aiChatHistory.slice(-40)})});
  const payload=await response.json().catch(()=>({error:"AI service returned an invalid response."}));
  if(!response.ok||!payload.ok)throw new Error(payload.error||"No AI provider could answer.");
  const sourceText=Array.isArray(payload.context_sources)?payload.context_sources.join(" · "):"Project context checked";
@@ -270,9 +314,9 @@ async function sendAiChat(textValue){
 async function submitChatMessage(question){
  const input=$("aiChatInput"),send=$("aiChatSend");question=String(question||"").trim();if(!question||send.disabled)return;
  $("chatWelcome").hidden=true;input.value="";input.style.height="auto";send.disabled=true;
- const userRow=addChatMessage("user",question),assistantRow=addChatMessage("assistant","Checking your project and thinking…");
+ const userRow=addChatMessage("user",question),assistantRow=addChatMessage("assistant","Checking your project and thinking…");assistantRow.classList.add("pending");
  try{
-  const result=await sendAiChat(question);assistantRow.querySelector("p").textContent=result.reply;
+  const result=await sendAiChat(question);assistantRow.classList.remove("pending");const content=assistantRow.querySelector(".message-content");content.replaceChildren();renderChatText(content,result.reply);const meta=document.createElement("small");meta.className="message-meta";meta.textContent="Answered by "+result.provider;content.append(meta);renderProviderHealth(result.provider_status||[]);
   aiChatHistory.push({role:"user",content:question},{role:"assistant",content:result.reply});saveChatHistory();
  }catch(error){
   assistantRow.querySelector("p").textContent="I couldn't complete that request: "+(error.message||String(error));
@@ -289,6 +333,19 @@ $("aiChatInput").addEventListener("keydown",event=>{
 document.querySelectorAll("[data-prompt]").forEach(button=>button.addEventListener("click",()=>submitChatMessage(button.dataset.prompt)));
 $("newChatTop").addEventListener("click",startNewChat);$("newChatSide").addEventListener("click",startNewChat);
 restoreChat();
+
+
+function renderProviderHealth(items){
+ const root=$("providerHealth");if(!root)return;root.replaceChildren();
+ if(!items.length){const span=document.createElement("span");span.className="provider-chip";span.textContent="Provider status unavailable";root.append(span);return;}
+ for(const item of items){const chip=document.createElement("span");chip.className="provider-chip "+(item.state==="ready"?"ready":item.state==="low"?"low":"off");
+  const dot=document.createElement("i");dot.className="dot";const name=document.createElement("strong");name.textContent=item.name;
+  const detail=document.createElement("small");detail.textContent=item.remaining_requests!=null?item.remaining_requests+" requests left":item.remaining_tokens!=null?item.remaining_tokens+" tokens left":item.note||item.state;
+  chip.append(dot,name,detail);root.append(chip);
+ }
+ try{sessionStorage.setItem("gotSiteDoctorProviderHealth",JSON.stringify(items));}catch(_error){}
+}
+try{const savedProviderHealth=JSON.parse(sessionStorage.getItem("gotSiteDoctorProviderHealth")||"[]");if(Array.isArray(savedProviderHealth))renderProviderHealth(savedProviderHealth);}catch(_error){}
 
 function safeDate(value){if(!value)return "—";const d=new Date(value);return Number.isNaN(d.getTime())?"—":d.toLocaleString();}
 function renderIssues(){
