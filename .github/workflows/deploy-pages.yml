@@ -27,6 +27,12 @@ jobs:
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
 
+      - name: Download and verify the Chinchilla mascot model
+        run: |
+          mkdir -p models
+          curl -fsSL --retry 3 --retry-delay 2 "https://gobkit.com/freebies/animal008/Chinchilla.glb" -o models/got-mascot.glb
+          python3 -c 'from pathlib import Path; p=Path("models/got-mascot.glb"); d=p.read_bytes(); assert d[:4] == b"glTF" and len(d) > 1024, "Mascot GLB download is invalid"; print(f"Verified mascot model: {len(d)} bytes")'
+
       - name: Upload static website
         uses: actions/upload-pages-artifact@v3
         with:
