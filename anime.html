@@ -2893,27 +2893,17 @@ input,select,textarea{accent-color:var(--got-gold)}
             // remains a functional fallback instead of being a dead button.
             chip = document.createElement("a");
             chip.href = reactionLink.youtube_url;
-            chip.target = "_blank";
-            chip.rel = "noopener noreferrer";
+            // Navigate in the current tab on mobile and desktop. Avoid
+            // popup/new-tab blockers and keep the tap a native browser action.
+            chip.target = "_self";
             chip.className = "episode-chip youtube-link";
             chip.title = videoTitle ? `Watch G.O.T's reaction: ${videoTitle}` : `Watch G.O.T's reaction for episode ${episode}`;
             chip.setAttribute("aria-label", `Episode ${episode}. Play G.O.T's YouTube reaction.`);
             chip.dataset.videoId = videoId;
             chip.dataset.videoTitle = videoTitle || `${titleFor(anime)} · Episode ${episode}`;
             chip.dataset.videoUrl = reactionLink.youtube_url;
-            chip.addEventListener("click", event => {
-              event.stopPropagation();
-              // Try the on-page player. If it cannot be initialized, allow the
-              // anchor's normal YouTube navigation to continue.
-              try {
-                if (reactionPlayerModal && reactionPlayerFrame) {
-                  event.preventDefault();
-                  openReactionPlayer(chip.dataset.videoId, chip.dataset.videoTitle, chip.dataset.videoUrl);
-                }
-              } catch (error) {
-                console.error("Could not open embedded reaction player:", error);
-              }
-            });
+            // Deliberately do not intercept this click. The browser follows
+            // the real YouTube watch URL directly, including in mobile webviews.
           } else {
             chip = document.createElement("a");
             chip.href = reactionLink.youtube_url;
