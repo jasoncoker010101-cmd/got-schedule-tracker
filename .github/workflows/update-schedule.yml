@@ -114,6 +114,8 @@ jobs:
     steps:
       - name: Check out updated website and schedule
         uses: actions/checkout@v4
+        with:
+          ref: main
 
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
