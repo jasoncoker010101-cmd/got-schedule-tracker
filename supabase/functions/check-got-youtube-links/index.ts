@@ -446,7 +446,14 @@ async function resolveAnimeIdentity(animeTitle: string, videoTitle = "", preferr
   let note = failures.length ? failures.join(" and ") + "; remaining sources did not confirm the title."
     : "The available catalogs did not return a confident title match.";
 
-  if (best && score >= 0.88 && uniqueBest && resolvedId) {
+  if (preferredVerified && score < 0.72) {
+    status = "ambiguous"; confidence = 40;
+    note = "The saved AniList ID belongs to " + (best?.names[0] ?? "a different anime") +
+      ", which does not closely match the title clues. It was held for review.";
+  } else if (preferredVerified && score < 0.88) {
+    status = "ambiguous"; confidence = 65;
+    note = "The saved AniList ID is reachable, but the title match is too weak to auto-confirm. It was held for review.";
+  } else if (best && score >= 0.88 && uniqueBest && resolvedId) {
     confidence = score >= 0.99 ? (independent ? 99 : 94) : (independent ? 95 : 87);
     status = confidence >= 90 ? "matched" : "unresolved";
     note = "Matched " + (best.names[0] ?? animeTitle) + " using " + sources.join(" + ") +
