@@ -5,12 +5,12 @@
 <meta name="theme-color" content="#090d14"><title>My Patreon Library | G.O.T Games</title>
 <link rel="stylesheet" href="site-shell.css"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.110.0"></script><script src="site-shell.js" defer></script>
 <style>
-:root{color-scheme:dark;--bg:#090d14;--panel:#141c28;--line:#2b3747;--gold:#efbd32;--muted:#aab5c4;--text:#f4f6fa}*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -20%,#49381855,transparent 45rem),var(--bg);color:var(--text);font:15px system-ui,sans-serif}main{width:min(1050px,calc(100% - 28px));margin:36px auto 70px}.hero,.panel,.episode{border:1px solid var(--line);background:var(--panel);border-radius:16px}.hero{padding:24px;margin-bottom:18px}.eyebrow{color:var(--gold);font-size:12px;font-weight:800;letter-spacing:.12em;text-transform:uppercase}h1{font-size:clamp(30px,6vw,46px);margin:6px 0}.muted{color:var(--muted);line-height:1.6}.panel{padding:18px;margin:16px 0}.login{display:grid;gap:10px;max-width:430px}.login input,.search{background:#0b111a;border:1px solid var(--line);color:var(--text);border-radius:10px;padding:13px;width:100%}button,.open{border:1px solid var(--gold);background:var(--gold);color:#211a0b;border-radius:10px;padding:11px 15px;font-weight:800;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}.secondary{background:#202c3b;color:var(--text);border-color:var(--line)}.toolbar{display:flex;gap:10px;flex-wrap:wrap;margin:16px 0}.toolbar>*{flex:1 1 220px}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}.episode{padding:15px;display:grid;gap:8px}.episode h3{margin:0;font-size:16px}.meta{font-size:12px;color:var(--muted)}.empty{padding:25px;text-align:center;color:var(--muted)}#status{color:var(--muted);white-space:pre-wrap}.danger{color:#ff9b9b}.top-actions{display:flex;gap:8px;flex-wrap:wrap}.count{color:var(--gold);font-weight:800}
+:root{color-scheme:dark;--bg:#090d14;--panel:#141c28;--line:#2b3747;--gold:#efbd32;--muted:#aab5c4;--text:#f4f6fa}*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -20%,#49381855,transparent 45rem),var(--bg);color:var(--text);font:15px system-ui,sans-serif}main{width:min(1050px,calc(100% - 28px));margin:36px auto 70px}.hero,.panel,.episode{border:1px solid var(--line);background:var(--panel);border-radius:16px}.hero{padding:24px;margin-bottom:18px}.eyebrow{color:var(--gold);font-size:12px;font-weight:800;letter-spacing:.12em;text-transform:uppercase}h1{font-size:clamp(30px,6vw,46px);margin:6px 0}.muted{color:var(--muted);line-height:1.6}.panel{padding:18px;margin:16px 0}.login{display:grid;gap:10px;max-width:430px}.login input,.search{background:#0b111a;border:1px solid var(--line);color:var(--text);border-radius:10px;padding:13px;width:100%}button,.open{border:1px solid var(--gold);background:var(--gold);color:#211a0b;border-radius:10px;padding:11px 15px;font-weight:800;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}.secondary{background:#202c3b;color:var(--text);border-color:var(--line)}.toolbar{display:flex;gap:10px;flex-wrap:wrap;margin:16px 0}.toolbar>*{flex:1 1 220px}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}.episode{padding:15px;display:grid;gap:8px}.episode h3{margin:0;font-size:16px}.meta{font-size:12px;color:var(--muted)}.empty{padding:25px;text-align:center;color:var(--muted)}#status{color:var(--muted);white-space:pre-wrap}.danger{color:#ff9b9b}.top-actions{display:flex;gap:8px;flex-wrap:wrap}.count{color:var(--gold);font-weight:800}.player{border:1px solid var(--gold);border-radius:14px;background:#080c12;padding:12px;margin:14px 0}.player-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:10px}.player-frame{width:100%;aspect-ratio:16/9;border:0;border-radius:10px;background:#000}.player-note{font-size:13px;color:var(--muted);margin:8px 0 0}
 </style></head>
 <body><main>
 <section class="hero"><div class="eyebrow">Private · Owner access only</div><h1>My Patreon Library</h1><p class="muted">A personal shortcut to G.O.T Patreon-exclusive reactions. Sign in with your existing G.O.T Games owner account. Each Watch button opens the original Patreon post in your browser, using your own Patreon session.</p><div class="top-actions"><a class="open secondary" href="index.html">Schedule</a><a class="open secondary" href="anime.html">Anime</a><button id="logout" class="secondary" hidden>Sign out</button></div></section>
 <section id="loginPanel" class="panel"><h2>Owner sign-in</h2><p class="muted">Use your existing G.O.T Games owner login. This page does not ask for or store your Patreon password.</p><form id="loginForm" class="login"><input id="email" type="email" autocomplete="username" placeholder="Owner email" required><input id="password" type="password" autocomplete="current-password" placeholder="Owner password" required><button>Sign in</button></form></section>
-<section id="libraryPanel" hidden><div class="toolbar"><input id="search" class="search" placeholder="Search anime or episode…"><span id="count" class="count"></span></div><div class="top-actions"><button id="checkPatreon">Test Patreon API connection</button></div><div id="apiResults" class="panel" hidden aria-live="polite"></div><div id="episodes" class="grid"></div></section>
+<section id="libraryPanel" hidden><div class="toolbar"><input id="search" class="search" placeholder="Search anime or episode…"><span id="count" class="count"></span></div><section id="playerPanel" class="player" hidden><div class="player-head"><strong id="playerTitle">Now playing</strong><button id="closePlayer" class="secondary">Close player</button></div><iframe id="playerFrame" class="player-frame" title="Patreon video player" allow="autoplay; fullscreen; picture-in-picture; encrypted-media" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe><p id="playerNote" class="player-note">Embedded video supplied by Patreon or its video host.</p></section><div class="top-actions"><button id="checkPatreon">Test Patreon API connection</button></div><div id="apiResults" class="panel" hidden aria-live="polite"></div><div id="episodes" class="grid"></div></section>
 <p id="status" role="status">Checking owner access…</p>
 </main>
 <script>
@@ -19,7 +19,7 @@ const SUPABASE_URL="https://tzgxkiucsjampbresqkw.supabase.co";
 const KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InR6Z3hraXVjc2phbXBicmVzcWt3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQ0Mzg5NjIsImV4cCI6MjExMDAxNDk2Mn0.O63F1TtK7tISlSBEvjixN283emRPDTtsS8taVEyK3co";
 const $=id=>document.getElementById(id),client=window.supabase?.createClient(SUPABASE_URL,KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
 const withTimeout=(promise,label,ms=12000)=>Promise.race([promise,new Promise((_,reject)=>setTimeout(()=>reject(new Error(label+" timed out. Please refresh and try again.")),ms))]);
-let rows=[];
+let rows=[],embeds=new Map();
 function say(t,bad=false){$("status").textContent=t;$("status").className=bad?"danger":""}
 function showOwner(ok){$("loginPanel").hidden=ok;$("libraryPanel").hidden=!ok;$("logout").hidden=!ok}
 async function verify(){
@@ -40,7 +40,8 @@ async function load(){
  const {data,error}=await client.from("got_anime_episode_links").select("anime_title,season_number,episode_start,episode_end,patreon_url,video_title,uploaded_at").eq("link_type","patreon").order("anime_title").order("season_number").order("episode_start");
  if(error)throw error;
  rows=(data||[]).filter(x=>{try{const u=new window.URL(x.patreon_url);return u.protocol==="https:"&&(u.hostname==="patreon.com"||u.hostname.endsWith(".patreon.com"))}catch{return false}});
- render();say(rows.length+" Patreon episode links loaded.");
+ render();say(rows.length+" Patreon episode links loaded. Checking which posts provide an official embed…");
+ await loadEmbeds();render();say(rows.length+" Patreon episode links loaded. "+embeds.size+" have an embeddable player.");
  }catch(e){say("Could not load Patreon links: "+(e.message||e),true)}
 }
 async function checkPatreon(){
@@ -55,6 +56,29 @@ async function checkPatreon(){
  }catch(e){out.textContent="Connection test failed: "+(e.message||String(e))}
  finally{b.disabled=false;b.textContent="Test Patreon API connection"}
 }
+
+async function loadEmbeds(){
+ embeds.clear();
+ try{
+  const {data,error}=await withTimeout(client.functions.invoke("patreon-library-check",{method:"GET"}),"Patreon embed lookup",20000);
+  if(error)throw error;
+  for(const item of (data?.results||[])){
+   if(!item.available||!item.embed_url)continue;
+   try{const u=new window.URL(item.embed_url);if(u.protocol==="https:")embeds.set(String(item.id),u.href)}catch{}
+  }
+ }catch(e){console.warn("Patreon embed lookup unavailable:",e.message||e)}
+}
+function postId(url){try{const u=new window.URL(url);const m=u.pathname.match(/posts\/(\d+)/);return m?m[1]:null}catch{return null}}
+function playOrOpen(row){
+ const id=postId(row.patreon_url),src=id&&embeds.get(id);
+ if(src){
+  $("playerPanel").hidden=false;$("playerTitle").textContent=row.video_title||row.anime_title||"Patreon reaction";$("playerFrame").src=src;$("playerNote").textContent="Playing the official embed returned for this Patreon post.";
+  $("playerPanel").scrollIntoView({behavior:"smooth",block:"start"});return;
+ }
+ const w=window.open(row.patreon_url,"_blank","noopener,noreferrer");
+ if(!w)say("This post has no embeddable video URL in the Patreon API response, and the pop-up was blocked. Allow pop-ups or open the post directly.",true);
+ else say("This Patreon post does not expose an official embed URL, so it must play on Patreon.");
+}
 function render(){
  const q=$("search").value.trim().toLowerCase();
  const list=rows.filter(r=>[r.anime_title,r.video_title,r.season_number,r.episode_start,r.episode_end].join(" ").toLowerCase().includes(q));
@@ -65,14 +89,15 @@ function render(){
  const card=document.createElement("article");card.className="episode";
  const h=document.createElement("h3");h.textContent=r.video_title||r.anime_title||"G.O.T reaction";
  const m=document.createElement("div");m.className="meta";m.textContent=(r.anime_title||"Anime")+(r.season_number==null?"":" · Season "+r.season_number)+" · "+(r.episode_start===r.episode_end?"Episode "+r.episode_start:"Episodes "+r.episode_start+"–"+r.episode_end);
- const b=document.createElement("button");b.textContent="Watch on Patreon ↗";b.addEventListener("click",()=>{const w=window.open(r.patreon_url,"_blank","noopener,noreferrer");if(!w){say("Pop-up blocked. Allow pop-ups for this site, then tap Watch again.",true)}});
+ const b=document.createElement("button");const pid=postId(r.patreon_url);b.textContent=pid&&embeds.has(pid)?"Play in website ▶":"Open on Patreon ↗";b.addEventListener("click",()=>playOrOpen(r));
  card.append(h,m,b);host.append(card);
  }
 }
 $("loginForm").addEventListener("submit",async e=>{e.preventDefault();const submit=$("loginForm").querySelector("button");submit.disabled=true;say("Signing in…");try{const {error}=await withTimeout(client.auth.signInWithPassword({email:$("email").value,password:$("password").value}),"Sign-in request");if(error)throw error;await verify()}catch(err){showOwner(false);say(err.message||"Sign-in failed. Please try again.",true)}finally{submit.disabled=false}});
 $("logout").addEventListener("click",async()=>{await client.auth.signOut();rows=[];showOwner(false);say("Signed out.")});
 $("search").addEventListener("input",render);
-$("checkPatreon").addEventListener("click",checkPatreon);
+$("checkPatreon").addEventListener("click",async()=>{await checkPatreon();await loadEmbeds();render()});
+$("closePlayer").addEventListener("click",()=>{$("playerFrame").src="about:blank";$("playerPanel").hidden=true});
 verify();
 })();
 </script></body></html>
