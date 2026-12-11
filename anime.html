@@ -2893,6 +2893,18 @@ input,select,textarea{accent-color:var(--got-gold)}
             episode,
             isWatched
           );
+          // Keep every episode action inside the same G.O.T player shell.
+          // Patreon protects member videos from third-party iframe embedding,
+          // so the modal explains this and provides the real Patreon destination.
+          chip.addEventListener("click", event => {
+            event.preventDefault();
+            event.stopPropagation();
+            openReactionExternalPlayer(
+              reactionLink.patreon_url,
+              `${titleFor(anime)} · Episode ${episode}`,
+              "This reaction is hosted on Patreon. Patreon does not allow its protected member videos to play inside an external website player. Open the official Patreon video to watch it."
+            );
+          });
         } else if (reactionLink?.link_type === "youtube" || reactionLink?.youtube_url) {
           const videoId = getYouTubeVideoId(reactionLink.youtube_url);
           const videoTitle = safeText(reactionLink.video_title);
@@ -4581,16 +4593,31 @@ input,select,textarea{accent-color:var(--got-gold)}
   }
 
   function openReactionSearchPlayer(searchTerms, animeTitle, episode) {
+    openReactionExternalPlayer(
+      "https://www.youtube.com/results?search_query=" + encodeURIComponent(searchTerms),
+      `${animeTitle} · Episode ${episode}`,
+      "There isn't a saved reaction video URL for this episode yet. Search YouTube for the exact G.O.T reaction below."
+    );
+    reactionPlayerYoutubeLink.textContent = "Find this reaction on YouTube";
+  }
+
+  function openReactionExternalPlayer(url, title, messageText) {
     if (!reactionPlayerModal || !reactionPlayerFrame) return;
+    let safeUrl;
+    try {
+      safeUrl = new URL(String(url || ""));
+      if (safeUrl.protocol !== "https:" || !safeUrl.hostname) return;
+    } catch (_) { return; }
+
     reactionPlayerPreviousFocus = document.activeElement;
     reactionPlayerPreviousOverflow = document.body.style.overflow;
-    reactionPlayerTitle.textContent = `${animeTitle} · Episode ${episode}`;
-    reactionPlayerYoutubeLink.href = "https://www.youtube.com/results?search_query=" + encodeURIComponent(searchTerms);
-    reactionPlayerYoutubeLink.textContent = "Search YouTube for this G.O.T reaction";
+    reactionPlayerTitle.textContent = title || "Watch reaction";
+    reactionPlayerYoutubeLink.href = safeUrl.href;
+    reactionPlayerYoutubeLink.textContent = "Open official video";
     reactionPlayerFrame.replaceChildren();
     const message = document.createElement("div");
     message.className = "player-unavailable";
-    message.textContent = "There isn't a saved video URL for this episode yet. Use the YouTube search link below to find it.";
+    message.textContent = messageText;
     reactionPlayerFrame.append(message);
     reactionPlayerModal.hidden = false;
     document.body.style.overflow = "hidden";
