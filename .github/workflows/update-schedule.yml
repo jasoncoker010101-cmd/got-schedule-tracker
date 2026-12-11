@@ -1,6 +1,13 @@
 name: Update schedule
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/update-schedule.yml"
+      - "Script/fetch_schedule.py"
+      - "Script/fetch_youtube_schedule.py"
+      - "Script/parse_schedule.py"
   schedule:
     - cron: "7,17,27,37,47,57 * * * *"
   workflow_dispatch:
@@ -51,21 +58,21 @@ jobs:
           [[ "$DRY_RUN" != true ]] || args+=(--dry-run)
           /usr/bin/python3 Script/fetch_schedule.py "${args[@]}"
       - name: Check YouTube Community schedule fallback
-        if: ${{ !inputs.dry_run && github.ref == 'refs/heads/main' }}
+        if: ${{ github.ref == 'refs/heads/main' && inputs.dry_run != true }}
         continue-on-error: true
         run: python3 Script/fetch_youtube_schedule.py
 
       - name: Fetch show posters
-        if: ${{ !inputs.dry_run && github.ref == 'refs/heads/main' }}
+        if: ${{ github.ref == 'refs/heads/main' && inputs.dry_run != true }}
         continue-on-error: true
         env:
           TMDB_READ_TOKEN: ${{ secrets.TMDB_READ_TOKEN || secrets.TMBD_READ_TOKEN }}
         run: python3 Script/fetch_posters.py
       - name: Verify Rumble entries on Patreon
-        if: ${{ !inputs.dry_run && github.ref == 'refs/heads/main' }}
+        if: ${{ github.ref == 'refs/heads/main' && inputs.dry_run != true }}
         run: python3 Script/check_patreon.py
       - name: Commit validated site data
-        if: ${{ !inputs.dry_run && github.ref == 'refs/heads/main' }}
+        if: ${{ github.ref == 'refs/heads/main' && inputs.dry_run != true }}
         run: |
           git config user.name "schedule-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
