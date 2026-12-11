@@ -8,56 +8,150 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 :root{color-scheme:dark;--bg:#080e15;--panel:#111923;--line:rgba(142,220,224,.16);--ink:#f5f1e7;--muted:#9eacb8;--gold:#f2bd55;--cyan:#8edce0}
-*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 10% 0%,rgba(242,189,85,.12),transparent 34rem),var(--bg);color:var(--ink);font-family:"DM Sans",sans-serif}
-main{width:min(1200px,calc(100% - 28px));margin:28px auto 70px}h1{font:800 clamp(2.3rem,6vw,4rem) "Bricolage Grotesque";letter-spacing:-.06em;margin:0}h2{font:800 1.3rem "Bricolage Grotesque"}
-p{color:var(--muted);line-height:1.55}.panel,.issue,.run{border:1px solid var(--line);border-radius:5px 15px 5px 15px;background:linear-gradient(145deg,#16232d,#0e1720);padding:18px}
-.panel{margin:18px 0}.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:18px 0}
-.stat{padding:16px;border:1px solid var(--line);border-radius:5px 14px 5px 14px;background:#111923}.stat strong{display:block;color:var(--gold);font:800 1.8rem "Bricolage Grotesque";margin-top:7px}
-input,select,button{font:inherit;border-radius:5px 10px 5px 10px;padding:11px 13px}input,select{background:#09131d;color:var(--ink);border:1px solid var(--line);width:100%;margin:6px 0}
-button{border:1px solid transparent;background:var(--gold);color:#20170b;font-weight:800;cursor:pointer;margin:5px 5px 5px 0}button.secondary{background:#14232d;color:var(--ink);border-color:var(--line)}
-button:disabled{opacity:.55;cursor:wait}#login{max-width:440px}#dashboard[hidden],#login[hidden],#emailVerification[hidden]{display:none}
-.toolbar{display:flex;gap:9px;align-items:center;flex-wrap:wrap}.toolbar input{flex:1;min-width:180px}.toolbar select{width:auto;min-width:150px}
-.issue{margin:12px 0}.issue-head{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;flex-wrap:wrap}.issue h3{margin:0 0 7px;font-size:1.05rem}.meta{color:var(--muted);font-size:.82rem}.pill{display:inline-block;border:1px solid var(--line);border-radius:99px;padding:4px 9px;font-size:.72rem;text-transform:uppercase;font-weight:800;letter-spacing:.07em}
-.issue p{white-space:pre-wrap;overflow-wrap:anywhere}.ai{margin-top:12px;padding:12px;border-left:2px solid var(--gold);background:rgba(242,189,85,.06)}.ai strong{display:block;color:var(--gold);margin-bottom:5px}
-#message{min-height:24px;color:var(--cyan)}a{color:var(--cyan)}:focus-visible{outline:2px solid var(--cyan);outline-offset:3px}
-@media(max-width:600px){main{width:calc(100% - 20px);margin:20px auto}.toolbar{align-items:stretch}.toolbar>*{width:100%!important}}
+*{box-sizing:border-box}
+html,body{width:100%;height:100%;min-height:100%;margin:0;overflow:hidden}
+body{background:radial-gradient(ellipse at 12% 0%,rgba(242,189,85,.10),transparent 34rem),var(--bg);color:var(--ink);font-family:"DM Sans",sans-serif}
+.got-site-shell{display:none!important}
+button,input,textarea{font:inherit}
+button{cursor:pointer;border:1px solid var(--line);border-radius:11px;padding:10px 14px;color:var(--ink);background:#14232d;font-weight:700}
+button:disabled{opacity:.55;cursor:wait}
+button.primary{background:var(--gold);border-color:transparent;color:#20170b}
+button.ghost{background:transparent}
+:focus-visible{outline:2px solid var(--cyan);outline-offset:3px}
+#siteDoctorApp{width:100%;height:100dvh;min-height:100vh;margin:0;display:flex;flex-direction:column}
+#login,#emailVerification{width:min(100% - 32px,520px);margin:auto;padding:clamp(20px,4vw,34px);border:1px solid var(--line);border-radius:20px;background:linear-gradient(145deg,#16232d,#0e1720);box-shadow:0 24px 80px rgba(0,0,0,.28)}
+#login h2,#emailVerification h2{font:800 1.6rem "Bricolage Grotesque";margin:0 0 8px}
+#login p,#emailVerification p{color:var(--muted);line-height:1.55}
+#login label,#emailVerification label{display:block;margin:12px 0 5px;color:#d9e2e6}
+#login input,#emailVerification input{width:100%;padding:13px 14px;margin:5px 0 12px;background:#09131d;color:var(--ink);border:1px solid var(--line);border-radius:11px}
+#dashboard[hidden],#login[hidden],#emailVerification[hidden]{display:none}
+#dashboard{width:100%;height:100%;min-height:0;display:flex;flex-direction:column;margin:0;padding:0}
+.chat-topbar{height:66px;flex:0 0 66px;display:flex;align-items:center;justify-content:space-between;gap:14px;padding:0 clamp(14px,3vw,32px);border-bottom:1px solid var(--line);background:rgba(8,14,21,.88);backdrop-filter:blur(16px)}
+.chat-brand{display:flex;align-items:center;gap:11px;min-width:0}
+.chat-brand-mark{width:36px;height:36px;display:grid;place-items:center;border-radius:11px;background:rgba(242,189,85,.14);color:var(--gold);font-weight:900;font-size:1.1rem}
+.chat-brand strong{display:block;font:800 1.02rem "Bricolage Grotesque"}
+.chat-brand small{display:block;color:var(--muted);font-size:.75rem;margin-top:2px}
+.chat-top-status{color:var(--muted);font-size:.78rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chat-top-actions{display:flex;align-items:center;gap:8px;flex:0 0 auto}
+.chat-layout{flex:1;min-height:0;display:grid;grid-template-columns:250px minmax(0,1fr);width:100%;max-width:1600px;margin:0 auto}
+.chat-sidebar{min-height:0;display:flex;flex-direction:column;gap:19px;padding:22px 16px;border-right:1px solid var(--line);background:rgba(11,19,28,.75)}
+.chat-sidebar .new-chat{width:100%;text-align:left}
+.sidebar-section-title{color:#748794;font-size:.68rem;font-weight:900;letter-spacing:.16em;text-transform:uppercase;margin:3px 0 0}
+.source-list{display:grid;gap:13px}
+.source-row{display:flex;gap:10px;align-items:center;color:#dce5e8;font-size:.87rem}
+.source-dot{width:8px;height:8px;border-radius:50%;background:#79c8a3;box-shadow:0 0 12px rgba(121,200,163,.5);flex:0 0 auto}
+.source-row small{display:block;color:var(--muted);font-size:.72rem;margin-top:2px}
+.sidebar-note{margin-top:auto;color:#7f909b;font-size:.76rem;line-height:1.5}
+.sidebar-links{display:grid;gap:8px}
+.sidebar-links a{color:#b9c9d0;text-decoration:none;font-size:.8rem}
+.sidebar-links a:hover{color:var(--gold)}
+.chat-main{display:flex;flex-direction:column;min-width:0;min-height:0;position:relative}
+.chat-welcome{width:min(860px,calc(100% - 40px));margin:auto auto 0;padding:30px 0 8px}
+.chat-welcome[hidden]{display:none}
+.chat-welcome h1{font:800 clamp(1.8rem,4vw,2.6rem) "Bricolage Grotesque";letter-spacing:-.045em;margin:0 0 8px}
+.chat-welcome p{margin:0;color:var(--muted);line-height:1.6}
+.quick-prompts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:23px}
+.quick-prompts button{text-align:left;white-space:normal;min-height:65px;background:rgba(17,29,39,.9);font-weight:600;font-size:.84rem;color:#d6e0e4}
+.quick-prompts button:hover{border-color:rgba(242,189,85,.55);background:rgba(242,189,85,.08)}
+.chat-log{flex:1;min-height:120px;overflow-y:auto;overscroll-behavior:contain;padding:24px clamp(16px,4vw,52px) 18px;display:flex;flex-direction:column;gap:18px;scroll-behavior:smooth}
+.chat-message{width:min(860px,100%);margin:0 auto;display:flex;gap:13px;align-items:flex-start}
+.chat-avatar{width:32px;height:32px;flex:0 0 32px;display:grid;place-items:center;border-radius:10px;background:rgba(142,220,224,.12);color:var(--cyan);font-weight:900;font-size:.8rem}
+.chat-message.user .chat-avatar{background:rgba(242,189,85,.15);color:var(--gold)}
+.chat-message-body{min-width:0;flex:1;padding:5px 0 10px}
+.chat-message-body strong{display:block;font-size:.82rem;margin-bottom:7px;color:#e8edf0}
+.chat-message-body p{margin:0;color:#d0dbe0;line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere}
+.chat-message.assistant .chat-message-body p{color:#e2e8eb}
+.chat-composer-wrap{flex:0 0 auto;padding:10px clamp(12px,4vw,48px) max(14px,env(safe-area-inset-bottom));background:linear-gradient(180deg,rgba(8,14,21,0),rgba(8,14,21,.94) 15%)}
+.chat-composer{width:min(860px,100%);margin:0 auto;display:flex;align-items:flex-end;gap:10px;padding:10px 10px 10px 17px;border:1px solid rgba(142,220,224,.28);border-radius:19px;background:#111d27;box-shadow:0 12px 42px rgba(0,0,0,.25)}
+.chat-composer:focus-within{border-color:rgba(142,220,224,.7);box-shadow:0 0 0 3px rgba(142,220,224,.08)}
+.chat-composer textarea{display:block;flex:1;min-width:0;max-height:180px;resize:none;border:0;outline:0;background:transparent;color:var(--ink);padding:8px 0;line-height:1.5}
+.chat-composer textarea::placeholder{color:#83949e}
+.chat-composer button{width:42px;height:42px;flex:0 0 42px;padding:0;display:grid;place-items:center;border-radius:13px}
+.composer-footnote{width:min(860px,100%);margin:9px auto 0;text-align:center;color:#72838e;font-size:.7rem;line-height:1.4}
+#legacyOwnerPanels[hidden]{display:none!important}
+#authMessage,#verificationMessage{min-height:22px;color:var(--cyan)}
+@media(max-width:760px){
+ .chat-layout{grid-template-columns:minmax(0,1fr)}
+ .chat-sidebar{display:none}
+ .chat-topbar{height:58px;flex-basis:58px;padding:0 12px;gap:8px}
+ .chat-top-status{max-width:34vw;font-size:.68rem}
+ .chat-top-actions button{padding:8px 10px;font-size:.78rem}
+ .chat-brand strong{font-size:.92rem}.chat-brand small{font-size:.68rem}
+ .chat-log{padding:16px 14px 12px;gap:13px}
+ .chat-welcome{width:calc(100% - 30px);padding-top:24px}
+ .chat-welcome h1{font-size:1.85rem}
+ .quick-prompts{grid-template-columns:1fr 1fr;gap:7px;margin-top:17px}
+ .quick-prompts button{min-height:58px;padding:9px;font-size:.76rem}
+ .chat-composer-wrap{padding:8px 10px max(12px,env(safe-area-inset-bottom))}
+ .chat-composer{border-radius:16px;padding:8px 8px 8px 13px}
+ .chat-message{gap:9px}
+}
+@media(max-width:420px){
+ .chat-top-status{display:none}
+ .quick-prompts{grid-template-columns:1fr}
+ .chat-welcome{padding-top:16px}
+}
+@media(prefers-reduced-motion:reduce){.chat-log{scroll-behavior:auto}}
+
 </style>
 </head>
 <body>
-<main>
- <p style="color:var(--cyan);font-size:.7rem;font-weight:900;letter-spacing:.2em">G.O.T GAMES // OWNER SYSTEMS</p>
- <h1>Site Doctor</h1>
- <p>Independent scheduled checks for the live website. Findings are saved here for owner review. AI explanations are capped at 10 investigations per UTC day; scanning and issue logging continue when the AI budget is exhausted.</p>
+<main id="siteDoctorApp">
  <section id="login" class="panel">
-  <h2>Owner sign-in</h2><p>Enter your owner account password. A verification code will be sent to your owner email. Enter that code here to unlock Site Doctor. Site Doctor access lasts 15 minutes per verified session.</p>
-  <form id="loginForm"><label for="email">Email</label><input id="email" type="email" autocomplete="username" required><label for="password">Password</label><input id="password" type="password" autocomplete="current-password" required><button id="loginButton" type="submit">Continue to email verification</button></form>
+  <div class="chat-brand-mark">G</div>
+  <h2>Welcome to Site Doctor</h2>
+  <p>Sign in with your owner password. We'll send a one-time verification code before opening your private project assistant.</p>
+  <form id="loginForm"><label for="email">Owner email</label><input id="email" type="email" autocomplete="username" required><label for="password">Password</label><input id="password" type="password" autocomplete="current-password" required><button id="loginButton" class="primary" type="submit">Continue</button></form>
   <p id="authMessage" role="status" aria-live="polite"></p>
  </section>
  <section id="emailVerification" class="panel" hidden>
   <h2>Check your owner email</h2>
-  <p>A one-time verification was requested for <strong id="verificationEmail"></strong>. Enter the full numeric code from the newest email below. Sign-in links are not used for this step.</p>
-  <form id="verificationForm"><label for="verificationCode">Email verification code</label><input id="verificationCode" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6,10}" maxlength="10" minlength="6" required><button id="verifyButton" type="submit">Verify and open Site Doctor</button></form>
-  <button id="restartSignIn" class="secondary" type="button">Start over</button>
+  <p>A verification code was requested for <strong id="verificationEmail"></strong>. Enter the complete numeric code from the newest email.</p>
+  <form id="verificationForm"><label for="verificationCode">Email verification code</label><input id="verificationCode" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6,10}" maxlength="10" minlength="6" required><button id="verifyButton" class="primary" type="submit">Verify and open Site Doctor</button></form>
+  <button id="restartSignIn" class="ghost" type="button">Start over</button>
   <p id="verificationMessage" role="status" aria-live="polite"></p>
  </section>
  <section id="dashboard" hidden>
-  <div class="toolbar"><button id="refresh">Refresh findings</button><button class="secondary" id="logout">Log out</button><span class="meta">Automatic scan: every 6 hours · AI cap: 10/day</span></div>
-  <div class="stats">
-   <article class="stat">Open findings<strong id="openCount">—</strong></article>
-   <article class="stat">Critical / errors<strong id="errorCount">—</strong></article>
-   <article class="stat">Latest scan<strong id="lastScan">—</strong></article>
-   <article class="stat">Pages checked<strong id="pagesChecked">—</strong></article>
+  <header class="chat-topbar">
+   <div class="chat-brand"><span class="chat-brand-mark">G</span><span><strong>G.O.T. Site Doctor</strong><small>Project assistant · Multi-AI failover</small></span></div>
+   <div id="aiProviderStatus" class="chat-top-status" role="status">Connected to project context</div>
+   <div class="chat-top-actions"><button id="newChatTop" class="ghost" type="button">New chat</button><button class="ghost" id="logout" type="button">Log out</button></div>
+  </header>
+  <div class="chat-layout">
+   <aside class="chat-sidebar">
+    <button id="newChatSide" class="primary new-chat" type="button">＋ New chat</button>
+    <div class="sidebar-section-title">Connected project context</div>
+    <div class="source-list">
+     <div class="source-row"><span class="source-dot"></span><span>Live website<small>HTTP page checks and page content</small></span></div>
+     <div class="source-row"><span class="source-dot"></span><span>GitHub repository<small>Files, commits and Pages workflows</small></span></div>
+     <div class="source-row"><span class="source-dot"></span><span>Supabase project<small>Site Doctor scans and issue records</small></span></div>
+    </div>
+    <div class="sidebar-links"><a href="https://got-games-schedule.aclclouds.online/" target="_blank" rel="noopener">↗ Open live website</a><a href="https://github.com/jasoncoker010101-cmd/got-schedule-tracker" target="_blank" rel="noopener">↗ Open GitHub repository</a><a href="https://supabase.com/dashboard/project/tzgxkiucsjampbresqkw" target="_blank" rel="noopener">↗ Open Supabase</a></div>
+    <p class="sidebar-note">Project context is refreshed for each question. AI access is read-only. Code changes, deployments, database writes, and settings changes need owner approval.</p>
+   </aside>
+   <section class="chat-main" aria-label="G.O.T. AI conversation">
+    <div id="chatWelcome" class="chat-welcome">
+     <h1>What are we working on?</h1>
+     <p>Ask about your website, code, deployments, Supabase data, or Site Doctor findings. The assistant checks connected project sources before answering.</p>
+     <div class="quick-prompts">
+      <button type="button" data-prompt="Check the latest GitHub Pages deployment and tell me whether the live site is up to date.">Check my latest deployment</button>
+      <button type="button" data-prompt="Inspect the Site Doctor scanner and recent Supabase findings. What needs attention?">Review Site Doctor findings</button>
+      <button type="button" data-prompt="Review my website's Anime page and its YouTube episode player implementation for likely problems.">Check the Anime player</button>
+      <button type="button" data-prompt="Review the project structure and identify the most important reliability improvements.">Review project health</button>
+     </div>
+    </div>
+    <div id="aiChatLog" class="chat-log" aria-live="polite" aria-relevant="additions text"></div>
+    <div class="chat-composer-wrap">
+     <form id="aiChatForm" class="chat-composer"><textarea id="aiChatInput" rows="1" maxlength="3000" placeholder="Message G.O.T. Site Doctor…" aria-label="Message G.O.T. Site Doctor"></textarea><button id="aiChatSend" class="primary" type="submit" aria-label="Send message" title="Send message">↑</button></form>
+     <div class="composer-footnote">AI providers automatically fail over when one is unavailable. Never include passwords, API keys, or private credentials.</div>
+    </div>
+   </section>
   </div>
-  <section class="panel" id="aiChatPanel">
-   <h2>G.O.T. AI Assistant</h2>
-   <p>Ask questions about Site Doctor findings, debugging, or the website. The assistant automatically tries available AI providers in order and switches when one is unavailable or rate-limited.</p>
-   <div id="aiProviderStatus" class="meta" role="status">Checking available AI providers…</div>
-   <div id="aiChatLog" aria-live="polite" style="min-height:180px;max-height:420px;overflow:auto;border:1px solid var(--line);border-radius:12px;padding:12px;background:#09131d"><p>I'm ready. Ask me about a site issue or paste an error message.</p></div>
-   <form id="aiChatForm" class="toolbar"><input id="aiChatInput" type="text" maxlength="3000" placeholder="Ask the G.O.T. AI assistant…" required><button id="aiChatSend" type="submit">Send</button></form>
-   <p class="meta">Free provider quotas are shared and can change. Conversations are sent to whichever provider handles the request; don't include passwords, API keys, or private user data.</p>
-  </section>
-  <section class="panel"><h2>Issue queue</h2><div class="toolbar"><input id="search" type="search" placeholder="Search issue, page, or details"><select id="statusFilter"><option value="open">Open</option><option value="investigating">Investigating</option><option value="fixed">Fixed</option><option value="dismissed">Dismissed</option><option value="all">All statuses</option></select></div><div id="issues"></div></section>
-  <section class="panel"><h2>Recent scan history</h2><div id="runs"></div></section>
+  <div id="legacyOwnerPanels" hidden>
+   <button id="refresh">Refresh findings</button><strong id="openCount">0</strong><strong id="errorCount">0</strong><span id="lastScan">—</span><span id="pagesChecked">—</span>
+   <input id="search" type="search"><select id="statusFilter"><option value="open">Open</option><option value="investigating">Investigating</option><option value="fixed">Fixed</option><option value="dismissed">Dismissed</option><option value="all">All</option></select>
+   <div id="issues"></div><div id="runs"></div>
+  </div>
  </section>
 </main>
 <script src="site-shell.js"></script>
@@ -114,7 +208,7 @@ async function finishEmailVerification(secondToken){
   message("Site Doctor access expired. Sign in and verify your email again.");
  },remaining);
  $("emailVerification").hidden=true;$("dashboard").hidden=false;
- verificationMessage("Verified. Site Doctor access is available for 15 minutes.");
+ restoreChat();
  await loadData();
 }
 async function beginEmailVerification(session){
@@ -133,27 +227,65 @@ async function beginEmailVerification(session){
  return result;
 }
 
-const aiChatHistory=[];
+const aiChatHistory=(()=>{
+ try{const parsed=JSON.parse(sessionStorage.getItem("gotSiteDoctorChat")||"[]");return Array.isArray(parsed)?parsed.slice(-40):[];}
+ catch(_error){return [];}
+})();
+function saveChatHistory(){
+ try{sessionStorage.setItem("gotSiteDoctorChat",JSON.stringify(aiChatHistory.slice(-40)));}
+ catch(_error){}
+}
+function scrollChat(){const log=$("aiChatLog");log.scrollTop=log.scrollHeight;}
 function addChatMessage(role,textValue){
- const row=document.createElement("div");row.style.margin="10px 0";row.style.padding="10px 12px";row.style.borderRadius="10px";row.style.background=role==="user"?"rgba(242,189,85,.12)":"rgba(142,220,224,.08)";
- const who=document.createElement("strong");who.textContent=role==="user"?"You":"G.O.T. AI";const body=document.createElement("p");body.style.whiteSpace="pre-wrap";body.style.margin="6px 0 0";body.textContent=textValue;row.append(who,body);$("aiChatLog").append(row);$("aiChatLog").scrollTop=$("aiChatLog").scrollHeight;
+ $("chatWelcome").hidden=true;
+ const row=document.createElement("article");row.className="chat-message "+(role==="user"?"user":"assistant");
+ const avatar=document.createElement("span");avatar.className="chat-avatar";avatar.textContent=role==="user"?"Y":"G";
+ const bodyWrap=document.createElement("div");bodyWrap.className="chat-message-body";
+ const who=document.createElement("strong");who.textContent=role==="user"?"You":"G.O.T. AI";
+ const body=document.createElement("p");body.textContent=textValue;
+ bodyWrap.append(who,body);row.append(avatar,bodyWrap);$("aiChatLog").append(row);scrollChat();return row;
+}
+function restoreChat(){
+ $("aiChatLog").replaceChildren();
+ if(!aiChatHistory.length){$("chatWelcome").hidden=false;return;}
+ $("chatWelcome").hidden=true;
+ for(const messageItem of aiChatHistory){addChatMessage(messageItem.role,messageItem.content);}
+ scrollChat();
+}
+function startNewChat(){
+ aiChatHistory.length=0;saveChatHistory();$("aiChatLog").replaceChildren();$("chatWelcome").hidden=false;$("aiChatInput").value="";$("aiChatInput").focus();
 }
 async function sendAiChat(textValue){
  const {data}=await db.auth.getSession();const token=data.session?.access_token;if(!token)throw new Error("Your owner session expired. Sign in again.");
  const response=await fetch(SUPABASE_URL+"/functions/v1/site-doctor-chat",{method:"POST",headers:{"Content-Type":"application/json","apikey":SUPABASE_KEY,"Authorization":"Bearer "+token},body:JSON.stringify({message:textValue,history:aiChatHistory.slice(-8)})});
  const payload=await response.json().catch(()=>({error:"AI service returned an invalid response."}));
  if(!response.ok||!payload.ok)throw new Error(payload.error||"No AI provider could answer.");
- $("aiProviderStatus").textContent="Active provider: "+payload.provider+" · "+payload.providers_available+" configured provider(s)";
+ const sourceText=Array.isArray(payload.context_sources)?payload.context_sources.join(" · "):"Project context checked";
+ $("aiProviderStatus").textContent="Using "+payload.provider+" · "+payload.providers_available+" AI providers · "+sourceText;
  return payload;
 }
-$("aiChatForm").addEventListener("submit",async event=>{
- event.preventDefault();const input=$("aiChatInput"),send=$("aiChatSend");const question=input.value.trim();if(!question)return;
- input.value="";send.disabled=true;addChatMessage("user",question);addChatMessage("assistant","Thinking…");
- const placeholder=$("aiChatLog").lastElementChild;
- try{const result=await sendAiChat(question);placeholder.querySelector("p").textContent=result.reply;aiChatHistory.push({role:"user",content:question},{role:"assistant",content:result.reply});}
- catch(error){placeholder.querySelector("p").textContent="I couldn't reach any configured AI provider: "+(error.message||String(error));}
- finally{send.disabled=false;input.focus();}
+async function submitChatMessage(question){
+ const input=$("aiChatInput"),send=$("aiChatSend");question=String(question||"").trim();if(!question||send.disabled)return;
+ $("chatWelcome").hidden=true;input.value="";input.style.height="auto";send.disabled=true;
+ const userRow=addChatMessage("user",question),assistantRow=addChatMessage("assistant","Checking your project and thinking…");
+ try{
+  const result=await sendAiChat(question);assistantRow.querySelector("p").textContent=result.reply;
+  aiChatHistory.push({role:"user",content:question},{role:"assistant",content:result.reply});saveChatHistory();
+ }catch(error){
+  assistantRow.querySelector("p").textContent="I couldn't complete that request: "+(error.message||String(error));
+  aiChatHistory.push({role:"user",content:question},{role:"assistant",content:assistantRow.querySelector("p").textContent});saveChatHistory();
+ }finally{send.disabled=false;input.focus();scrollChat();}
+}
+$("aiChatForm").addEventListener("submit",event=>{event.preventDefault();submitChatMessage($("aiChatInput").value);});
+$("aiChatInput").addEventListener("input",()=>{
+ const input=$("aiChatInput");input.style.height="auto";input.style.height=Math.min(input.scrollHeight,180)+"px";
 });
+$("aiChatInput").addEventListener("keydown",event=>{
+ if(event.key==="Enter"&&!event.shiftKey){event.preventDefault();$("aiChatForm").requestSubmit();}
+});
+document.querySelectorAll("[data-prompt]").forEach(button=>button.addEventListener("click",()=>submitChatMessage(button.dataset.prompt)));
+$("newChatTop").addEventListener("click",startNewChat);$("newChatSide").addEventListener("click",startNewChat);
+restoreChat();
 
 function safeDate(value){if(!value)return "—";const d=new Date(value);return Number.isNaN(d.getTime())?"—":d.toLocaleString();}
 function renderIssues(){
