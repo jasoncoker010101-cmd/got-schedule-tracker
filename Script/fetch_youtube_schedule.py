@@ -20,6 +20,7 @@ CHANNEL = "https://www.youtube.com/@GOTGames/posts"
 CHANNEL_ID = "UCEpGO4cx6j0PBc5LzkmtYdw"
 UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/131.0 Safari/537.36"
 MAX_PAGE = 16 * 1024 * 1024
+PARSER_VERSION = 2
 MAX_IMAGE = 12 * 1024 * 1024
 WEEKLY = re.compile(r"\bweekly\s+schedule\b", re.I)
 IMAGE_HOSTS = ("ggpht.com", "googleusercontent.com", "ytimg.com")
@@ -193,10 +194,10 @@ def run(root=Path("."), html=None, now=None):
                 print("YouTube image variant rejected:",error)
         if parsed is None:
             raise RuntimeError("No YouTube image variant passed flyer validation: "+"; ".join(failures))
-        if state.get("id")==post["id"] and state.get("sha256")==digest:
+        if state.get("id")==post["id"] and state.get("sha256")==digest and state.get("parser_version")==PARSER_VERSION:
             print("YouTube post already processed.");return False
         if discord_state.get("image_sha256")==digest:
-            write_atomic(root/"schedule"/"youtube-state.json",{"id":post["id"],"url":post["url"],"sha256":digest,"status":"same_as_discord"})
+            write_atomic(root/"schedule"/"youtube-state.json",{"id":post["id"],"url":post["url"],"sha256":digest,"status":"same_as_discord","parser_version":PARSER_VERSION})
             print("YouTube flyer matches Discord; no duplicate schedule created.");return False
         if parsed["weekStart"] < current.get("weekStart",""):
             print("YouTube flyer is older than the published week; schedule retained.");return False
@@ -221,7 +222,7 @@ def run(root=Path("."), html=None, now=None):
             updated.pop("patreonChecked",None);updated.pop("patreonCheckSummary",None)
         write_atomic(root/"schedule.json",updated)
         write_atomic(archive/(parsed["weekStart"]+".json"),updated)
-        write_atomic(root/"schedule"/"youtube-state.json",{"id":post["id"],"url":post["url"],"sha256":digest,"status":"published"})
+        write_atomic(root/"schedule"/"youtube-state.json",{"id":post["id"],"url":post["url"],"sha256":digest,"status":"published","parser_version":PARSER_VERSION})
         print("Published YouTube schedule",parsed["weekStart"],"from",post["url"])
         return True
     except Exception as error:
