@@ -9,6 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;500;600;700;800&family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/Gadgetoid/iconfont@main/dist/pixel-icons.css">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     :root {
@@ -480,11 +481,10 @@ main{width:min(1180px,calc(100% - 42px));margin:36px auto 72px}
 .got-achievements-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-top:16px}
 .got-achievement{display:flex;align-items:center;gap:12px;padding:14px;border:1px solid rgba(142,220,224,.12);border-radius:10px;background:rgba(5,13,20,.42);opacity:.58}
 .got-achievement.unlocked{opacity:1;border-color:rgba(242,189,85,.42);background:rgba(242,189,85,.07)}
-.got-achievement-icon{display:block;width:64px;height:64px;flex:0 0 auto;border:1px solid rgba(142,220,224,.22);border-radius:10px;background-color:rgba(142,220,224,.1);background-image:url("https://opengameart.org/sites/default/files/awards.png");background-repeat:no-repeat;background-size:192px 64px;background-position:0 0;image-rendering:pixelated}
-.got-achievement-icon[data-sprite="1"]{background-position:-64px 0}
-.got-achievement-icon[data-sprite="2"]{background-position:-128px 0}
-.got-achievement:not(.unlocked) .got-achievement-icon{filter:grayscale(1);opacity:.48}
-.got-achievement.unlocked .got-achievement-icon{background-color:rgba(242,189,85,.13);border-color:rgba(242,189,85,.5);filter:none;opacity:1}
+.got-achievement-icon{display:grid;place-items:center;width:64px;height:64px;flex:0 0 auto;border:1px solid rgba(142,220,224,.2);border-radius:10px;background:rgba(142,220,224,.045);color:#657681;font-size:39px;line-height:1;image-rendering:pixelated;-webkit-font-smoothing:none;font-smooth:never;filter:grayscale(1);opacity:.52;transition:color .25s,background .25s,border-color .25s,filter .25s,opacity .25s,box-shadow .25s}
+.got-achievement-icon::before{display:block;line-height:1}
+.got-achievement.unlocked .got-achievement-icon{background:color-mix(in srgb,var(--badge-color) 13%,transparent);border-color:color-mix(in srgb,var(--badge-color) 65%,transparent);color:var(--badge-color);filter:none;opacity:1;box-shadow:0 0 18px color-mix(in srgb,var(--badge-color) 20%,transparent),inset 0 0 14px color-mix(in srgb,var(--badge-color) 8%,transparent)}
+.got-achievement-icon[data-badge="first-five"]{--badge-color:#69d6ff}.got-achievement-icon[data-badge="settled-in"]{--badge-color:#b69aff}.got-achievement-icon[data-badge="first-finish"]{--badge-color:#ffd36b}.got-achievement-icon[data-badge="binge-starter"]{--badge-color:#ff8c6b}.got-achievement-icon[data-badge="anime-regular"]{--badge-color:#ffcf65}.got-achievement-icon[data-badge="dedicated-viewer"]{--badge-color:#ff765e}.got-achievement-icon[data-badge="century-club"]{--badge-color:#69e0bd}.got-achievement-icon[data-badge="explorer"]{--badge-color:#80c8ff}.got-achievement-icon[data-badge="variety-seeker"]{--badge-color:#a9df83}.got-achievement-icon[data-badge="anime-adventurer"]{--badge-color:#d59aff}
 .got-achievement div{display:grid;gap:3px;min-width:0}
 .got-achievement strong{color:#f5f1e7;font-size:13px}
 .got-achievement span,.got-achievement small{color:#98a5b3;font-size:11px}
@@ -511,7 +511,7 @@ main{width:min(1180px,calc(100% - 42px));margin:36px auto 72px}
 .got-leaderboard-empty{padding:24px 10px;border:1px dashed rgba(142,220,224,.2);border-radius:10px;color:#98a5b3;text-align:center}
 .got-badge-credit{margin:13px 0 0;color:#82939d;font-size:10px}
 .got-badge-credit a{color:#f2bd55;text-decoration:underline}
-@media(max-width:460px){.got-leaderboard-row{grid-template-columns:32px 38px minmax(0,1fr);gap:8px;padding:10px}.got-leaderboard-score{grid-column:3;justify-self:start;font-size:11px}.got-leaderboard-avatar{width:36px;height:36px}.got-achievement-icon{width:56px;height:56px;background-size:168px 56px}.got-achievement-icon[data-sprite="1"]{background-position:-56px 0}.got-achievement-icon[data-sprite="2"]{background-position:-112px 0}}
+@media(max-width:460px){.got-leaderboard-row{grid-template-columns:32px 38px minmax(0,1fr);gap:8px;padding:10px}.got-leaderboard-score{grid-column:3;justify-self:start;font-size:11px}.got-leaderboard-avatar{width:36px;height:36px}.got-achievement-icon{width:56px;height:56px;font-size:34px}}
 
 </style>
 <style>
