@@ -142,7 +142,7 @@ Deno.serve(async (req: Request) => {
         return reply(req, { error: "That email verification was not requested for this sign-in. Request a new code." }, 401);
       }
 
-      const expiresAt = new Date(Date.now() + 15 * 60_000).toISOString();
+      const expiresAt = new Date(Date.now() + 24 * 60 * 60_000).toISOString();
       const { error: grantError } = await admin.from("site_doctor_access_grants").upsert({
         user_id: userId,
         session_id: secondSessionId,
@@ -153,6 +153,19 @@ Deno.serve(async (req: Request) => {
       await admin.from("site_doctor_access_challenges").delete()
         .eq("user_id", userId).eq("password_session_id", sourceSessionId);
       return reply(req, { ok: true, expires_at: expiresAt });
+    }
+
+    if (action === "check") {
+      const { data: grant, error: grantCheckError } = await admin.from("site_doctor_access_grants")
+        .select("expires_at")
+        .eq("user_id", userId)
+        .eq("session_id", sourceSessionId)
+        .maybeSingle();
+      if (grantCheckError) throw new Error("Could not check daily Site Doctor access.");
+      if (!grant || new Date(grant.expires_at).getTime() <= Date.now()) {
+        return reply(req, { error: "Daily Site Doctor access has expired. Sign in and verify your email again." }, 401);
+      }
+      return reply(req, { ok: true, expires_at: grant.expires_at });
     }
 
     if (action === "revoke") {

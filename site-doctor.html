@@ -183,6 +183,19 @@ async function callAccess(action, token, extra={}){
  if(!response.ok||!payload.ok)throw new Error(payload.error||"Site Doctor verification failed.");
  return payload;
 }
+async function armGrantExpiry(expiresAt){
+ if(grantExpiryTimer)clearTimeout(grantExpiryTimer);
+ const remaining=Math.max(0,Date.parse(expiresAt)-Date.now());
+ grantExpiryTimer=setTimeout(async()=>{
+  try{
+   const {data}=await db.auth.getSession();
+   if(data.session?.access_token)await callAccess("revoke",data.session.access_token);
+  }catch(_error){}
+  await db.auth.signOut();
+  resetVerification();
+  message("Daily Site Doctor access expired. Sign in again tomorrow to continue.");
+ },remaining);
+}
 function resetVerification(){
  passwordSessionToken=null;verificationEmailAddress="";
  if(grantExpiryTimer){clearTimeout(grantExpiryTimer);grantExpiryTimer=null;}
@@ -196,17 +209,7 @@ async function finishEmailVerification(secondToken){
  const grant=await callAccess("complete",sourceToken,{second_factor_access_token:secondToken});
  passwordSessionToken=null;
  sessionStorage.removeItem("siteDoctorPasswordSession");sessionStorage.removeItem("siteDoctorVerificationEmail");
- if(grantExpiryTimer)clearTimeout(grantExpiryTimer);
- const remaining=Math.max(0,Date.parse(grant.expires_at)-Date.now());
- grantExpiryTimer=setTimeout(async()=>{
-  try{
-   const {data}=await db.auth.getSession();
-   if(data.session?.access_token)await callAccess("revoke",data.session.access_token);
-  }catch(_error){}
-  await db.auth.signOut();
-  resetVerification();
-  message("Site Doctor access expired. Sign in and verify your email again.");
- },remaining);
+ await armGrantExpiry(grant.expires_at);
  $("emailVerification").hidden=true;$("dashboard").hidden=false;
  restoreChat();
  await loadData();
@@ -384,9 +387,19 @@ $("search").addEventListener("input",renderIssues);$("statusFilter").addEventLis
   }
   return;
  }
- if(data.session?.user?.email)$("email").value=data.session.user.email;
+ if(data.session?.user?.email){
+  $("email").value=data.session.user.email;
+  try{
+   const grant=await callAccess("check",data.session.access_token);
+   await armGrantExpiry(grant.expires_at);
+   $("login").hidden=true;$("emailVerification").hidden=true;$("dashboard").hidden=false;
+   restoreChat();await loadData();return;
+  }catch(_error){
+   await db.auth.signOut();
+  }
+ }
  $("login").hidden=false;$("emailVerification").hidden=true;$("dashboard").hidden=true;
- message("Enter your owner password to request an email verification code.");
+ message("Enter your owner password to request today's email verification code.");
 })();
 </script>
 </body></html>
