@@ -29,14 +29,14 @@ button:disabled{opacity:.55;cursor:wait}#login{max-width:440px}#dashboard[hidden
  <h1>Site Doctor</h1>
  <p>Independent scheduled checks for the live website. Findings are saved here for owner review. AI explanations are capped at 10 investigations per UTC day; scanning and issue logging continue when the AI budget is exhausted.</p>
  <section id="login" class="panel">
-  <h2>Owner sign-in</h2><p>Enter your owner account password. A six-digit verification code will be sent to your owner email. Enter that code here to unlock Site Doctor. Site Doctor access lasts 15 minutes per verified session.</p>
+  <h2>Owner sign-in</h2><p>Enter your owner account password. A verification code will be sent to your owner email. Enter that code here to unlock Site Doctor. Site Doctor access lasts 15 minutes per verified session.</p>
   <form id="loginForm"><label for="email">Email</label><input id="email" type="email" autocomplete="username" required><label for="password">Password</label><input id="password" type="password" autocomplete="current-password" required><button id="loginButton" type="submit">Continue to email verification</button></form>
   <p id="authMessage" role="status" aria-live="polite"></p>
  </section>
  <section id="emailVerification" class="panel" hidden>
   <h2>Check your owner email</h2>
-  <p>A one-time verification was requested for <strong id="verificationEmail"></strong>. Enter the six-digit code from the email below. Sign-in links are not used for this step.</p>
-  <form id="verificationForm"><label for="verificationCode">Email verification code</label><input id="verificationCode" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" minlength="6" required><button id="verifyButton" type="submit">Verify and open Site Doctor</button></form>
+  <p>A one-time verification was requested for <strong id="verificationEmail"></strong>. Enter the full numeric code from the newest email below. Sign-in links are not used for this step.</p>
+  <form id="verificationForm"><label for="verificationCode">Email verification code</label><input id="verificationCode" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6,10}" maxlength="10" minlength="6" required><button id="verifyButton" type="submit">Verify and open Site Doctor</button></form>
   <button id="restartSignIn" class="secondary" type="button">Start over</button>
   <p id="verificationMessage" role="status" aria-live="polite"></p>
  </section>
@@ -121,7 +121,7 @@ async function beginEmailVerification(session){
  $("verificationEmail").textContent=maskedEmail(verificationEmailAddress);
  $("login").hidden=true;$("dashboard").hidden=true;$("emailVerification").hidden=false;
  $("verificationCode").focus();
- verificationMessage("A six-digit code was requested. It expires in 10 minutes. If the email contains only a link, the Supabase email template needs to be changed to display the code.");
+ verificationMessage("A verification code was requested. Enter every digit from the newest email. If you request another code, use only the newest one.");
  return result;
 }
 function safeDate(value){if(!value)return "—";const d=new Date(value);return Number.isNaN(d.getTime())?"—":d.toLocaleString();}
@@ -217,13 +217,13 @@ $("search").addEventListener("input",renderIssues);$("statusFilter").addEventLis
    try{await finishEmailVerification(data.session.access_token);return;}
    catch(finishError){verificationMessage(finishError.message||"Email link verification failed. Enter the code or start over.");}
   }else{
-   verificationMessage("Enter the six-digit code from your email.");
+   verificationMessage("Enter the complete numeric code from your newest email.");
   }
   return;
  }
  if(data.session?.user?.email)$("email").value=data.session.user.email;
  $("login").hidden=false;$("emailVerification").hidden=true;$("dashboard").hidden=true;
- message("Enter your owner password to request a six-digit verification code.");
+ message("Enter your owner password to request an email verification code.");
 })();
 </script>
 </body></html>
