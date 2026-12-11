@@ -3503,7 +3503,7 @@ function mount(host){
  const reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;
  const resize=()=>{const w=Math.max(1,host.clientWidth),h=Math.max(1,host.clientHeight);renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();};
  resize();const ro=new ResizeObserver(resize);ro.observe(host);
- new GLTFLoader().load("https://gobkit.com/freebies/animal008/Chinchilla.glb",gltf=>{
+ new GLTFLoader().load("./models/got-mascot.glb",gltf=>{
   if(!host.isConnected){renderer.dispose();ro.disconnect();return;}
   const model=gltf.scene,bounds=new THREE.Box3().setFromObject(model),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());
   const scale=2.65/Math.max(size.y,size.x,size.z,.001);model.scale.setScalar(scale);model.position.set(-center.x*scale,-1.55-bounds.min.y*scale,-center.z*scale);root.add(model);document.dispatchEvent(new Event("got-mascot-ready"));
