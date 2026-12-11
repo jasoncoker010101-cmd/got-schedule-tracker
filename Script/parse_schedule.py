@@ -147,7 +147,9 @@ def parse_image(path, posted):
                 t = ocr(im.crop((int(224 * s), int(yc - 14 * s), int(288 * s), int(yc + 14 * s))),
                         7, "0123456789:", 4)
                 title = ocr(im.crop((int(290 * s), int(yc - 18 * s), int(1035 * s), int(yc + 18 * s))), 7)
+            m = re.fullmatch(r"(\d{1,2}):?(\d{2})", t)
             title = re.sub(r"\s+", " ", title.replace("£", "E")).strip()
+            title = title.replace("Dr Strone", "Dr Stone")
             title = re.sub(r"[^\w)\]!?.]+$", "", title)
             if not m and re.match(r"^(no\s+streams?|no\s+events?|day\s+off)\b", title, re.I):
                 no_stream.append(day.isoformat())
