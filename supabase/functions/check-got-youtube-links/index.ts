@@ -29,6 +29,9 @@ type Candidate = {
   review_note: string | null;
   source_channel?: string;
   historical_channel_scan?: boolean;
+  identity_sources?: string[];
+  identity_confidence?: number;
+  identity_note?: string;
 };
 
 function json(data: unknown, status = 200) {
@@ -115,9 +118,12 @@ function parseEpisode(title: string, animeTitle: string, description = "") {
   const start = Number(episode?.[1] ?? reverseEpisode?.[1]), end = Number(episode?.[2] ?? reverseEpisode?.[2] ?? start);
   if (start < 1 || end < start || end - start > 20) return null;
   if (episode?.[2] && /&|\bAND\b/i.test(episode[0]) && end !== start + 1) return { season: null, start: null, end: null, confident: false };
-  const seasonPattern = /\bSEASON\s*(\d{1,2})\b|\bS(\d{1,2})\s*(?=\b|[-|])|\bPART\s*(\d{1,2}|[IVXLCDM]{1,8})\b/;
-  const seasonMatch = titleText.match(seasonPattern) ?? descriptionText.match(seasonPattern);
-  const raw = seasonMatch?.[1] ?? seasonMatch?.[2] ?? seasonMatch?.[3];
+  // Explicit season labels always win over story-part labels, regardless of title order.
+  const explicitSeasonPattern = /\bSEASON\s*(\d{1,2})\b|\bS(\d{1,2})\s*(?=\b|[-|])/;
+  const partPattern = /\bPART\s*(\d{1,2}|[IVXLCDM]{1,8})\b/;
+  const explicitSeasonMatch = titleText.match(explicitSeasonPattern) ?? descriptionText.match(explicitSeasonPattern);
+  const partMatch = titleText.match(partPattern) ?? descriptionText.match(partPattern);
+  const raw = explicitSeasonMatch?.[1] ?? explicitSeasonMatch?.[2] ?? partMatch?.[1];
   const season = raw ? (/^\d+$/.test(raw) ? Number(raw) : romanToNumber(raw)) : null;
   return { season, start, end, confident: season !== null && season >= 1 && season <= 20 };
 }
@@ -242,6 +248,7 @@ function cleanAnimeIdentityTitle(value: string): string {
     .replace(/\b\d{1,2}\s*[X×]\s*\d{1,3}(?:\s*(?:-|–|—|TO|THROUGH)\s*\d{1,3})?/gi, " ")
     .replace(/\b(?:SEASON|PART)\s*(?:\d{1,2}|[IVXLCDM]{1,8})\b/gi, " ")
     .replace(/\b(?:FULL|COMPLETE)\s+(?:SERIES|REACTION)\b/gi, " ")
+    .replace(/\s*\((?:19|20)\d{2}\)\s*$/g, " ")
     .replace(/[\s:|–—-]+$/g, "").replace(/\s+/g, " ").trim();
 }
 function getAniListNames(media: any): string[] {
@@ -388,12 +395,14 @@ async function resolveAnimeIdentity(animeTitle: string, videoTitle = "", preferr
   const score = best?.score ?? 0, uniqueBest = !second || score - second.score >= 0.07;
   const identityNames = best?.names ?? [];
   const kitsuBest = kitsuCandidates.map((item) => ({
-    score: Math.max(...identityNames.map((name) => animeTitleScore(name, getKitsuNames(item))),
-      ...variants.map((query) => animeTitleScore(query, getKitsuNames(item)))),
+    score: identityNames.length
+      ? Math.max(...identityNames.map((name) => animeTitleScore(name, getKitsuNames(item))))
+      : Math.max(0, ...variants.map((query) => animeTitleScore(query, getKitsuNames(item)))),
   })).sort((a, b) => b.score - a.score)[0];
   const malBest = malCandidates.map((item) => ({
-    score: Math.max(...identityNames.map((name) => animeTitleScore(name, getMalNames(item))),
-      ...variants.map((query) => animeTitleScore(query, getMalNames(item)))),
+    score: identityNames.length
+      ? Math.max(...identityNames.map((name) => animeTitleScore(name, getMalNames(item))))
+      : Math.max(0, ...variants.map((query) => animeTitleScore(query, getMalNames(item)))),
   })).sort((a, b) => b.score - a.score)[0];
 
   const sources: string[] = [];
@@ -768,6 +777,9 @@ Deno.serve(async (req: Request) => {
         anilist_id: identityConfirmed ? identity!.anilist_id : item.anilist_id,
         description, season_number: season, episode_start: start, episode_end: end,
         status, confidence, review_note: reviewNote,
+        identity_sources: identity?.sources ?? [],
+        identity_confidence: identity?.confidence ?? 0,
+        identity_note: identity?.note ?? "No provider match returned.",
       }];
     });
 
@@ -911,7 +923,7 @@ Deno.serve(async (req: Request) => {
             Prefer: "resolution=ignore-duplicates,return=representation",
           },
           body: JSON.stringify(pendingCandidates.map((item) => ({
-            ...(({ description, parent_text, source_channel, historical_channel_scan, ...row }) => row)(item),
+            ...(({ description, parent_text, source_channel, historical_channel_scan, identity_sources, identity_confidence, identity_note, ...row }) => row)(item),
             ...(autoReviewNotes.has(item.youtube_video_id) ? {
               status: "needs_checking",
               confidence: 55,
@@ -972,6 +984,9 @@ Deno.serve(async (req: Request) => {
         status: item.status,
         confidence: item.confidence,
         review_note: item.review_note,
+        identity_sources: item.identity_sources,
+        identity_confidence: item.identity_confidence,
+        identity_note: item.identity_note,
       })),
     });
   } catch (error) {
