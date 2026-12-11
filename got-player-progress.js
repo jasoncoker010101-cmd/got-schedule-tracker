@@ -259,7 +259,42 @@
       ];
       achievements.forEach(([name,desc,goal,value,iconName,badgeKey]) => {
         const item = document.createElement("article"); item.className = "got-achievement" + (value >= goal ? " unlocked" : "");
-        const icon = document.createElement("span"); icon.className = "got-achievement-icon pi pi-" + iconName; icon.dataset.badge = badgeKey; icon.setAttribute("role", "img"); icon.setAttribute("aria-label", name + " badge"); icon.title = name;
+        const art = {
+"clock-countdown":["...######...","..##....##..",".##......##.","##...##...##","##...##...##","##........##","##........##","##........##","##........##",".##......##.","..##....##..","...######..."],
+"hourglass-wait":["############","..########..","...######...","....####....",".....##.....","......#.....",".....##.....","....####....","...######...","..########..","############","............"],
+"winner-trophy":["##........##",".##......##.",".##......##.","..##....##..","...######...","....####....",".....##.....","...######...","..##....##..",".##########.","....####....","....####...."],
+"film-movie":["############","##.##.##.##.","##.##.##.##.","############","##........##","##........##","##........##","##........##","############","##.##.##.##.","##.##.##.##.","############"],
+"crown-emperor":["............","#..#....#..#","##.##..##.##","############","############",".##########.",".##########.","..########..","..########..","............","............","............"],
+"fire":[".....##.....","....####....","...##.###...","..##..####..",".##...#####.",".##..######.","##..###.###.","##.####..##.","##.###...##.",".##..##.##..","..########..","...######..."],
+"gem":[".....##.....","....####....","...######...","..########..",".##########.","############",".##########.","..########..","...######...","....####....",".....##.....","............"],
+"markers-rose-1":["...####.....","..######....",".##....##...","##......##..","##...##..##..","##..####.##..","##...##..##..","##......##..",".##....##...","..######....","...####.....","............"],
+"markers-location":["...####.....","..######....",".########...",".########...","..######....","...####.....","....##......","....##......","....##......",".....##.....","......##....","............"],
+"creature-dragon":["....###.....","...#####....","..##..###...",".##....##...","##.##..##...","##..#######.",".##.##...##..","..###....##..","...##...##...","..##...##....",".##...##.....","##...##......"]
+};
+const icon = document.createElement("span");
+icon.className = "got-achievement-icon";
+icon.dataset.badge = badgeKey;
+icon.setAttribute("role", "img");
+icon.setAttribute("aria-label", name + " badge");
+icon.title = name;
+const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+svg.setAttribute("viewBox", "0 0 12 12");
+svg.setAttribute("aria-hidden", "true");
+svg.setAttribute("shape-rendering", "crispEdges");
+(art[iconName] || art.gem).forEach((rawRow, y) => {
+  const row = rawRow.padEnd(12, ".").slice(0, 12);
+  [...row].forEach((cell, x) => {
+    if (cell !== "#") return;
+    const pixel = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+    pixel.setAttribute("x", String(x));
+    pixel.setAttribute("y", String(y));
+    pixel.setAttribute("width", "1");
+    pixel.setAttribute("height", "1");
+    pixel.setAttribute("fill", "currentColor");
+    svg.append(pixel);
+  });
+});
+icon.append(svg);
         const copy = document.createElement("div"); const strong = document.createElement("strong"); strong.textContent = name;
         const small = document.createElement("span"); small.textContent = desc;
         const progress = document.createElement("small"); progress.textContent = Math.min(value,goal) + " / " + goal;
