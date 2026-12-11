@@ -3420,10 +3420,11 @@ function buildCharacter(scene){
   const elbow=new THREE.Group();elbow.position.set(0,-.48,0);pivot.add(elbow);
   limb(elbow,M.jacket2,.43,.12);
   ball(elbow,M.black,[0,-.48,.015],[.145,.13,.14]);
-  // Gold wrist cuff and glove
   const cuff=mesh(elbow,new THREE.TorusGeometry(.12,.025,8,24),M.gold,[0,-.51,0]);cuff.rotation.x=Math.PI/2;
-  ball(elbow,M.black,[0,-.62,.015],[.13,.16,.12]);
-  for(let f=0;f<3;f++)link(elbow,M.black,[-.07+f*.07,-.68,.07],[-.08+f*.07,-.79,.07],.025);
+  const hand=new THREE.Group();hand.position.set(0,-.62,.015);elbow.add(hand);
+  ball(hand,M.black,[0,0,0],[.13,.16,.12]);
+  for(let f=0;f<4;f++)link(hand,M.black,[-.09+f*.06,-.07,.045],[-.11+f*.06,-.18,.045],.022);
+  pivot.userData.elbow=elbow;pivot.userData.hand=hand;
  }
  // Neck and sculpted head
  link(rig,M.skin,[0,.27,0],[0,.62,0],.16);
@@ -3516,12 +3517,15 @@ function mount(host){
    c.arms[-1].rotation.x=walking?-stride*.7:0;
    c.arms[1].rotation.x=walking?stride*.7:0;
    c.head.rotation.y=t>2.65?Math.sin(t*1.8)*.045:0;
-   const wave=Math.max(0,Math.min(1,(t-3.25)/.45));
-   if(t>3.25){
-    c.arms[1].rotation.z=-.25-wave*1.55;
-    c.arms[1].rotation.x=-.55+Math.sin((t-3.25)*8)*.16;
-    c.arms[1].children[1].rotation.z=Math.sin((t-3.25)*8)*.45;
-   }
+   const wave=smooth((t-3.15)/.5);
+   // Raise the right arm, bend the elbow, then wave the articulated hand.
+   c.arms[1].rotation.z=wave*1.22;
+   c.arms[1].rotation.x=walking?stride*.7:0;
+   c.arms[1].userData.elbow.rotation.z=wave*(-.32+Math.sin(Math.max(0,t-3.65)*7)*.12);
+   c.arms[1].userData.hand.rotation.z=wave*Math.sin(Math.max(0,t-3.65)*8)*.42;
+   c.arms[-1].rotation.z=0;
+   c.arms[-1].userData.elbow.rotation.z=0;
+   c.arms[-1].userData.hand.rotation.z=0;
    c.root.scale.setScalar(t<3.15?1:1+Math.sin(Math.max(0,t-3.15)*2)*.008);
    renderer.render(scene,camera);requestAnimationFrame(animate);
   };
