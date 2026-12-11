@@ -2907,7 +2907,17 @@ input,select,textarea{accent-color:var(--got-gold)}
             chip.dataset.videoId = videoId;
             chip.dataset.videoTitle = videoTitle || `${titleFor(anime)} · Episode ${episode}`;
             chip.dataset.videoUrl = reactionLink.youtube_url;
-            // Keep this as a native anchor. Mobile browsers can handle it directly.
+            // Intercept the tap and open the saved reaction in G.O.T's
+            // own player. Keep href as a fallback for browsers that block embeds.
+            chip.addEventListener("click", event => {
+              event.preventDefault();
+              event.stopPropagation();
+              openReactionPlayer(
+                videoId,
+                chip.dataset.videoTitle,
+                chip.dataset.videoUrl
+              );
+            });
           } else {
             chip = document.createElement("a");
             chip.href = reactionLink.youtube_url;
@@ -2948,6 +2958,11 @@ input,select,textarea{accent-color:var(--got-gold)}
           chip.title = "No direct saved link for this episode. Search YouTube for the G.O.T Games reaction.";
           chip.setAttribute("aria-label", `Episode ${episode}. Search YouTube for the G.O.T Games reaction.`);
           chip.textContent = `EP ${episode}`;
+          chip.addEventListener("click", event => {
+            event.preventDefault();
+            event.stopPropagation();
+            openReactionSearchPlayer(searchTerms, titleFor(anime), episode);
+          });
         }
 
         chips.append(chip);
@@ -4558,6 +4573,23 @@ input,select,textarea{accent-color:var(--got-gold)}
     }, { once: true });
     // Do not sandbox YouTube: its player needs its normal iframe permissions to start playback.
     reactionPlayerFrame.append(iframe);
+    reactionPlayerClose.focus();
+  }
+
+  function openReactionSearchPlayer(searchTerms, animeTitle, episode) {
+    if (!reactionPlayerModal || !reactionPlayerFrame) return;
+    reactionPlayerPreviousFocus = document.activeElement;
+    reactionPlayerPreviousOverflow = document.body.style.overflow;
+    reactionPlayerTitle.textContent = `${animeTitle} · Episode ${episode}`;
+    reactionPlayerYoutubeLink.href = "https://www.youtube.com/results?search_query=" + encodeURIComponent(searchTerms);
+    reactionPlayerYoutubeLink.textContent = "Search YouTube for this G.O.T reaction";
+    reactionPlayerFrame.replaceChildren();
+    const message = document.createElement("div");
+    message.className = "player-unavailable";
+    message.textContent = "There isn't a saved video URL for this episode yet. Use the YouTube search link below to find it.";
+    reactionPlayerFrame.append(message);
+    reactionPlayerModal.hidden = false;
+    document.body.style.overflow = "hidden";
     reactionPlayerClose.focus();
   }
 
