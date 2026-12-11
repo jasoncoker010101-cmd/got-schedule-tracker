@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#090d14"><title>My Patreon Library | G.O.T Games</title>
-<link rel="stylesheet" href="site-shell.css"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="site-shell.js" defer></script>
+<link rel="stylesheet" href="site-shell.css"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.110.0"></script><script src="site-shell.js" defer></script>
 <style>
 :root{color-scheme:dark;--bg:#090d14;--panel:#141c28;--line:#2b3747;--gold:#efbd32;--muted:#aab5c4;--text:#f4f6fa}*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -20%,#49381855,transparent 45rem),var(--bg);color:var(--text);font:15px system-ui,sans-serif}main{width:min(1050px,calc(100% - 28px));margin:36px auto 70px}.hero,.panel,.episode{border:1px solid var(--line);background:var(--panel);border-radius:16px}.hero{padding:24px;margin-bottom:18px}.eyebrow{color:var(--gold);font-size:12px;font-weight:800;letter-spacing:.12em;text-transform:uppercase}h1{font-size:clamp(30px,6vw,46px);margin:6px 0}.muted{color:var(--muted);line-height:1.6}.panel{padding:18px;margin:16px 0}.login{display:grid;gap:10px;max-width:430px}.login input,.search{background:#0b111a;border:1px solid var(--line);color:var(--text);border-radius:10px;padding:13px;width:100%}button,.open{border:1px solid var(--gold);background:var(--gold);color:#211a0b;border-radius:10px;padding:11px 15px;font-weight:800;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}.secondary{background:#202c3b;color:var(--text);border-color:var(--line)}.toolbar{display:flex;gap:10px;flex-wrap:wrap;margin:16px 0}.toolbar>*{flex:1 1 220px}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}.episode{padding:15px;display:grid;gap:8px}.episode h3{margin:0;font-size:16px}.meta{font-size:12px;color:var(--muted)}.empty{padding:25px;text-align:center;color:var(--muted)}#status{color:var(--muted);white-space:pre-wrap}.danger{color:#ff9b9b}.top-actions{display:flex;gap:8px;flex-wrap:wrap}.count{color:var(--gold);font-weight:800}
 </style></head>
@@ -17,16 +17,22 @@
 (()=>{"use strict";
 const SUPABASE_URL="https://tzgxkiucsjampbresqkw.supabase.co";
 const KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InR6Z3hraXVjc2phbXBicmVzcWt3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQ0Mzg5NjIsImV4cCI6MjExMDAxNDk2Mn0.O63F1TtK7tISlSBEvjixN283emRPDTtsS8taVEyK3co";
-const $=id=>document.getElementById(id),client=window.supabase?.createClient(SUPABASE_URL,KEY);
+const $=id=>document.getElementById(id),client=window.supabase?.createClient(SUPABASE_URL,KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+const withTimeout=(promise,label,ms=12000)=>Promise.race([promise,new Promise((_,reject)=>setTimeout(()=>reject(new Error(label+" timed out. Please refresh and try again.")),ms))]);
 let rows=[];
 function say(t,bad=false){$("status").textContent=t;$("status").className=bad?"danger":""}
 function showOwner(ok){$("loginPanel").hidden=ok;$("libraryPanel").hidden=!ok;$("logout").hidden=!ok}
 async function verify(){
- if(!client){say("Authentication service did not load. Refresh and try again.",true);return}
- const {data,error}=await client.auth.getSession();if(error||!data.session){showOwner(false);say("Sign in with your G.O.T Games owner account.");return}
- const {data:role,error:roleError}=await client.from("user_roles").select("role").eq("user_id",data.session.user.id).eq("role","owner").maybeSingle();
- if(roleError||!role){await client.auth.signOut();showOwner(false);say("This account does not have owner permission.",true);return}
- showOwner(true);await load();
+ if(!client){showOwner(false);say("Authentication service did not load. Check your connection and refresh.",true);return}
+ try{
+  const {data,error}=await withTimeout(client.auth.getSession(),"Session restore");
+  if(error)throw error;
+  if(!data.session){showOwner(false);say("Sign in with your G.O.T Games owner account.");return}
+  const {data:role,error:roleError}=await withTimeout(client.from("user_roles").select("role").eq("user_id",data.session.user.id).eq("role","owner").maybeSingle(),"Owner permission check");
+  if(roleError)throw roleError;
+  if(!role){await client.auth.signOut();showOwner(false);say("This account does not have owner permission.",true);return}
+  showOwner(true);await load();
+ }catch(e){showOwner(false);say((e.message||"Could not verify owner access.")+" Your sign-in form is ready; try signing in again.",true)}
 }
 async function load(){
  say("Loading your Patreon-linked episodes…");
@@ -63,7 +69,7 @@ function render(){
  card.append(h,m,b);host.append(card);
  }
 }
-$("loginForm").addEventListener("submit",async e=>{e.preventDefault();say("Signing in…");const {error}=await client.auth.signInWithPassword({email:$("email").value,password:$("password").value});if(error){say(error.message,true);return}await verify()});
+$("loginForm").addEventListener("submit",async e=>{e.preventDefault();const submit=$("loginForm").querySelector("button");submit.disabled=true;say("Signing in…");try{const {error}=await withTimeout(client.auth.signInWithPassword({email:$("email").value,password:$("password").value}),"Sign-in request");if(error)throw error;await verify()}catch(err){showOwner(false);say(err.message||"Sign-in failed. Please try again.",true)}finally{submit.disabled=false}});
 $("logout").addEventListener("click",async()=>{await client.auth.signOut();rows=[];showOwner(false);say("Signed out.")});
 $("search").addEventListener("input",render);
 $("checkPatreon").addEventListener("click",checkPatreon);
