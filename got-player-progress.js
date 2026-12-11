@@ -71,7 +71,7 @@
           season_number: meta.seasonNumber || null, episode_number: Number(meta.episodeNumber),
           episode_title: esc(meta.episodeTitle || meta.title).slice(0,250), video_id: meta.videoId || null,
           current_time_seconds: completed ? (duration || current) : current,
-          duration_seconds: duration, completed: !!completed, updated_at: new Date().toISOString()
+          duration_seconds: duration, completed: !!completed || !!previous?.completed, updated_at: new Date().toISOString()
         };
         const { error } = await db.from(PROGRESS).upsert(row, { onConflict: "user_id,episode_key" });
         if (error) throw error;
@@ -112,7 +112,7 @@
     const body = document.createElement("div");
     const title = document.createElement("strong"); title.textContent = row.anime_title || "Anime";
     const detail = document.createElement("span");
-    detail.textContent = row.completed ? "Episode completed" : (row.season_number ? "Season " + row.season_number + " · " : "") + "Episode " + row.episode_number;
+    detail.textContent = actionLabel === "Favorite" ? "Saved anime" : row.completed ? "Episode completed" : (row.season_number ? "Season " + row.season_number + " · " : "") + "Episode " + row.episode_number;
     body.append(title, detail);
     if (actionLabel) {
       const action = document.createElement("span"); action.className = "got-progress-action"; action.textContent = actionLabel; body.append(action);
