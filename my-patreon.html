@@ -10,7 +10,7 @@
 <body><main>
 <section class="hero"><div class="eyebrow">Private · Owner access only</div><h1>My Patreon Library</h1><p class="muted">A personal shortcut to G.O.T Patreon-exclusive reactions. Sign in with your existing G.O.T Games owner account. Each Watch button opens the original Patreon post in your browser, using your own Patreon session.</p><div class="top-actions"><a class="open secondary" href="anime.html">← Back to Anime</a><button id="logout" class="secondary" hidden>Sign out</button></div></section>
 <section id="loginPanel" class="panel"><h2>Owner sign-in</h2><p class="muted">Use your existing G.O.T Games owner login. This page does not ask for or store your Patreon password.</p><form id="loginForm" class="login"><input id="email" type="email" autocomplete="username" placeholder="Owner email" required><input id="password" type="password" autocomplete="current-password" placeholder="Owner password" required><button>Sign in</button></form></section>
-<section id="libraryPanel" hidden><div class="toolbar"><input id="search" class="search" placeholder="Search anime or episode…"><span id="count" class="count"></span></div><div id="episodes" class="grid"></div></section>
+<section id="libraryPanel" hidden><div class="toolbar"><input id="search" class="search" placeholder="Search anime or episode…"><span id="count" class="count"></span></div><div class="top-actions"><button id="checkPatreon">Test Patreon API connection</button></div><div id="apiResults" class="panel" hidden aria-live="polite"></div><div id="episodes" class="grid"></div></section>
 <p id="status" role="status">Checking owner access…</p>
 </main>
 <script>
@@ -37,6 +37,18 @@ async function load(){
  render();say(rows.length+" Patreon episode links loaded.");
  }catch(e){say("Could not load Patreon links: "+(e.message||e),true)}
 }
+async function checkPatreon(){
+ const b=$("checkPatreon"),out=$("apiResults");b.disabled=true;b.textContent="Checking Patreon…";out.hidden=false;out.textContent="Checking your saved posts using the secure server connection…";
+ try{
+  const {data,error}=await client.functions.invoke("patreon-library-check",{method:"GET"});
+  if(error)throw error;
+  if(data?.error){out.textContent=data.error+(data.missing?" Missing: "+data.missing.join(", "):"");return}
+  const results=data.results||[];
+  const lines=results.map(x=>(x.available?"✓ ":"✕ ")+"Post "+x.id+": "+(x.available?(x.has_embed_url?"embed URL found": "API post returned; no embed URL"):"HTTP "+x.status+" — "+x.reason));
+  out.textContent="API returned "+data.returned_by_api+" of "+data.checked+" posts. Embeds found: "+data.embeds_found+".\\n\\n"+lines.join("\\n")+"\\n\\n"+data.note;
+ }catch(e){out.textContent="Connection test failed: "+(e.message||String(e))}
+ finally{b.disabled=false;b.textContent="Test Patreon API connection"}
+}
 function render(){
  const q=$("search").value.trim().toLowerCase();
  const list=rows.filter(r=>[r.anime_title,r.video_title,r.season_number,r.episode_start,r.episode_end].join(" ").toLowerCase().includes(q));
@@ -53,7 +65,7 @@ function render(){
 }
 $("loginForm").addEventListener("submit",async e=>{e.preventDefault();say("Signing in…");const {error}=await client.auth.signInWithPassword({email:$("email").value,password:$("password").value});if(error){say(error.message,true);return}await verify()});
 $("logout").addEventListener("click",async()=>{await client.auth.signOut();rows=[];showOwner(false);say("Signed out.")});
-$("search").addEventListener("input",render);
+$("search").addEventListener("input",render);\n$("checkPatreon").addEventListener("click",checkPatreon);
 verify();
 })();
 </script></body></html>
