@@ -15,9 +15,9 @@
 </main>
 <script>
 (()=>{"use strict";
-const URL="https://tzgxkiucsjampbresqkw.supabase.co";
+const SUPABASE_URL="https://tzgxkiucsjampbresqkw.supabase.co";
 const KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InR6Z3hraXVjc2phbXBicmVzcWt3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQ0Mzg5NjIsImV4cCI6MjExMDAxNDk2Mn0.O63F1TtK7tISlSBEvjixN283emRPDTtsS8taVEyK3co";
-const $=id=>document.getElementById(id),client=window.supabase?.createClient(URL,KEY);
+const $=id=>document.getElementById(id),client=window.supabase?.createClient(SUPABASE_URL,KEY);
 let rows=[];
 function say(t,bad=false){$("status").textContent=t;$("status").className=bad?"danger":""}
 function showOwner(ok){$("loginPanel").hidden=ok;$("libraryPanel").hidden=!ok;$("logout").hidden=!ok}
@@ -33,7 +33,7 @@ async function load(){
  try{
  const {data,error}=await client.from("got_anime_episode_links").select("anime_title,season_number,episode_start,episode_end,patreon_url,video_title,uploaded_at").eq("link_type","patreon").order("anime_title").order("season_number").order("episode_start");
  if(error)throw error;
- rows=(data||[]).filter(x=>{try{const u=new URL(x.patreon_url);return u.protocol==="https:"&&(u.hostname==="patreon.com"||u.hostname.endsWith(".patreon.com"))}catch{return false}});
+ rows=(data||[]).filter(x=>{try{const u=new window.URL(x.patreon_url);return u.protocol==="https:"&&(u.hostname==="patreon.com"||u.hostname.endsWith(".patreon.com"))}catch{return false}});
  render();say(rows.length+" Patreon episode links loaded.");
  }catch(e){say("Could not load Patreon links: "+(e.message||e),true)}
 }
