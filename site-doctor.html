@@ -61,6 +61,7 @@ const $=id=>document.getElementById(id);
 let allIssues=[];
 let passwordSessionToken=null;
 let verificationEmailAddress="";
+let grantExpiryTimer=null;
 function message(value){$("authMessage").textContent=value;}
 function verificationMessage(value){$("verificationMessage").textContent=value;}
 function maskedEmail(value){
@@ -89,9 +90,20 @@ function resetVerification(){
 async function finishEmailVerification(secondToken){
  const sourceToken=passwordSessionToken||sessionStorage.getItem("siteDoctorPasswordSession");
  if(!sourceToken)throw new Error("Your password check expired. Start over.");
- await callAccess("complete",sourceToken,{second_factor_access_token:secondToken});
+ const grant=await callAccess("complete",sourceToken,{second_factor_access_token:secondToken});
  passwordSessionToken=null;
  sessionStorage.removeItem("siteDoctorPasswordSession");sessionStorage.removeItem("siteDoctorVerificationEmail");
+ if(grantExpiryTimer)clearTimeout(grantExpiryTimer);
+ const remaining=Math.max(0,Date.parse(grant.expires_at)-Date.now());
+ grantExpiryTimer=setTimeout(async()=>{
+  try{
+   const {data}=await db.auth.getSession();
+   if(data.session?.access_token)await callAccess("revoke",data.session.access_token);
+  }catch(_error){}
+  await db.auth.signOut();
+  resetVerification();
+  message("Site Doctor access expired. Sign in and verify your email again.");
+ },remaining);
  $("emailVerification").hidden=true;$("dashboard").hidden=false;
  verificationMessage("Verified. Site Doctor access is available for 15 minutes.");
  await loadData();
