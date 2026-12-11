@@ -152,7 +152,7 @@ async function fetchProjectContext(question: string, admin: ReturnType<typeof cr
 
   // Live Supabase Edge Function inventory. This requires a Supabase
   // Management API access token; never substitute a remembered/static list.
-  const managementToken = Deno.env.get("SUPABASE_ACCESS_TOKEN") || "";
+  const managementToken = Deno.env.get("SITE_DOCTOR_SUPABASE_ACCESS_TOKEN") || "";
   if (!managementToken) {
     context.edge_functions = {
       status: "UNVERIFIED",
