@@ -2295,7 +2295,16 @@ async function runYoutubeTestScan(){
   if(samples.length){
    const heading=document.createElement("h3");heading.textContent="Detected episode candidates";results.append(heading);
    const list=document.createElement("ul");
-   for(const item of samples){const li=document.createElement("li");li.textContent=[item.anime_title,item.season_number?"S"+item.season_number:null,item.episode_start?"E"+item.episode_start+(item.episode_end&&item.episode_end!==item.episode_start?"–"+item.episode_end:""):null,item.video_title].filter(Boolean).join(" · ");list.append(li);}
+   for(const item of samples){
+    const li=document.createElement("li");
+    const range=item.episode_start?"E"+item.episode_start+(item.episode_end&&item.episode_end!==item.episode_start?"–"+item.episode_end:""):"Episode not detected";
+    const providers=Array.isArray(item.identity_sources)&&item.identity_sources.length?item.identity_sources.join(" + "):"No confirmed provider";
+    const identityScore=Number(item.identity_confidence||0);
+    li.textContent=[item.anime_title,item.anilist_id?"AniList #"+item.anilist_id:null,item.season_number?"S"+item.season_number:"Season unresolved",range,item.status,providers,identityScore?identityScore+"% identity confidence":null,item.video_title].filter(Boolean).join(" · ");
+    const detail=item.review_note||item.identity_note;
+    if(detail){const note=document.createElement("small");note.style.display="block";note.style.opacity=".8";note.style.margin="4px 0 9px";note.textContent=detail;li.append(document.createElement("br"),note);}
+    list.append(li);
+   }
    results.append(list);
   }else{const empty=document.createElement("p");empty.textContent="No episode candidates were detected in this scan.";results.append(empty);}
   const warnings=Array.isArray(data.warnings)?data.warnings:[];
