@@ -82,16 +82,29 @@ async function callAccess(action, token, extra={}){
 }
 function resetVerification(){
  passwordSessionToken=null;verificationEmailAddress="";
+ sessionStorage.removeItem("siteDoctorPasswordSession");sessionStorage.removeItem("siteDoctorVerificationEmail");
  $("emailVerification").hidden=true;$("login").hidden=false;$("dashboard").hidden=true;
  $("verificationCode").value="";verificationMessage("");
+}
+async function finishEmailVerification(secondToken){
+ const sourceToken=passwordSessionToken||sessionStorage.getItem("siteDoctorPasswordSession");
+ if(!sourceToken)throw new Error("Your password check expired. Start over.");
+ await callAccess("complete",sourceToken,{second_factor_access_token:secondToken});
+ passwordSessionToken=null;
+ sessionStorage.removeItem("siteDoctorPasswordSession");sessionStorage.removeItem("siteDoctorVerificationEmail");
+ $("emailVerification").hidden=true;$("dashboard").hidden=false;
+ verificationMessage("Verified. Site Doctor access is available for 15 minutes.");
+ await loadData();
 }
 async function beginEmailVerification(session){
  if(!session?.access_token||!session.user?.email)throw new Error("Sign in again to continue.");
  const result=await callAccess("begin",session.access_token);
  passwordSessionToken=session.access_token;
  verificationEmailAddress=session.user.email;
- const {error}=await db.auth.signInWithOtp({email:verificationEmailAddress,options:{shouldCreateUser:false}});
- if(error){passwordSessionToken=null;throw error;}
+ sessionStorage.setItem("siteDoctorPasswordSession",passwordSessionToken);
+ sessionStorage.setItem("siteDoctorVerificationEmail",verificationEmailAddress);
+ const {error}=await db.auth.signInWithOtp({email:verificationEmailAddress,options:{shouldCreateUser:false,emailRedirectTo:window.location.origin+window.location.pathname}});
+ if(error){sessionStorage.removeItem("siteDoctorPasswordSession");sessionStorage.removeItem("siteDoctorVerificationEmail");passwordSessionToken=null;throw error;}
  $("verificationEmail").textContent=maskedEmail(verificationEmailAddress);
  $("login").hidden=true;$("dashboard").hidden=true;$("emailVerification").hidden=false;
  $("verificationCode").focus();
@@ -156,16 +169,13 @@ $("loginForm").addEventListener("submit",async event=>{
 $("verificationForm").addEventListener("submit",async event=>{
  event.preventDefault();$("verifyButton").disabled=true;verificationMessage("Verifying email code…");
  try{
-  if(!passwordSessionToken||!verificationEmailAddress)throw new Error("Your password check expired. Start over.");
-  const {data,error}=await db.auth.verifyOtp({email:verificationEmailAddress,token:$("verificationCode").value.trim(),type:"email"});
+  const email=verificationEmailAddress||sessionStorage.getItem("siteDoctorVerificationEmail");
+  if(!email)throw new Error("Your password check expired. Start over.");
+  const {data,error}=await db.auth.verifyOtp({email,token:$("verificationCode").value.trim(),type:"email"});
   if(error)throw error;
   const secondToken=data?.session?.access_token;
   if(!secondToken)throw new Error("Email verification did not create a secure session. Try again.");
-  const grant=await callAccess("complete",passwordSessionToken,{second_factor_access_token:secondToken});
-  passwordSessionToken=null;
-  $("emailVerification").hidden=true;$("dashboard").hidden=false;
-  verificationMessage("Verified. Site Doctor access is available for 15 minutes.");
-  await loadData();
+  await finishEmailVerification(secondToken);
  }catch(error){verificationMessage(error.message||"The code could not be verified.");}
  finally{$("verifyButton").disabled=false;}
 });
@@ -184,6 +194,20 @@ $("search").addEventListener("input",renderIssues);$("statusFilter").addEventLis
  if(!db){message("Supabase authentication did not load.");return;}
  const {data,error}=await db.auth.getSession();
  if(error){message(error.message);return;}
+ const savedPasswordToken=sessionStorage.getItem("siteDoctorPasswordSession");
+ const savedEmail=sessionStorage.getItem("siteDoctorVerificationEmail");
+ if(savedPasswordToken&&savedEmail){
+  passwordSessionToken=savedPasswordToken;verificationEmailAddress=savedEmail;
+  $("verificationEmail").textContent=maskedEmail(savedEmail);
+  $("login").hidden=true;$("emailVerification").hidden=false;$("dashboard").hidden=true;
+  if(data.session?.access_token&&data.session.access_token!==savedPasswordToken){
+   try{await finishEmailVerification(data.session.access_token);return;}
+   catch(finishError){verificationMessage(finishError.message||"Email link verification failed. Enter the code or start over.");}
+  }else{
+   verificationMessage("Enter the one-time code from your email, or use the email sign-in link.");
+  }
+  return;
+ }
  if(data.session?.user?.email)$("email").value=data.session.user.email;
  $("login").hidden=false;$("emailVerification").hidden=true;$("dashboard").hidden=true;
  message("Enter your owner password to request a new verification code.");
