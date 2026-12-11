@@ -323,7 +323,7 @@ function animeTitleScore(query: string, names: string[]): number {
   }
   return best;
 }
-async function fetchAnimeJson(url: string, init: RequestInit = {}, timeoutMs = 8000): Promise<any> {
+async function fetchAnimeJson(url: string, init: RequestInit = {}, timeoutMs = 5000): Promise<any> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
@@ -840,7 +840,7 @@ Deno.serve(async (req: Request) => {
         mappingAmbiguous,
       });
     }
-    const identityRows = await mapLimit([...titleGroups.entries()], 3, async ([key, entry]) => {
+    const identityRows = await mapLimit([...titleGroups.entries()], 4, async ([key, entry]) => {
       const result = await resolveAnimeIdentity(entry.title, entry.videoTitle, entry.preferredId, entry.mappingAmbiguous);
       return [key, result] as const;
     });
