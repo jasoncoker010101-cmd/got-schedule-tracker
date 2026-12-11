@@ -29,13 +29,13 @@ button:disabled{opacity:.55;cursor:wait}#login{max-width:440px}#dashboard[hidden
  <h1>Site Doctor</h1>
  <p>Independent scheduled checks for the live website. Findings are saved here for owner review. AI explanations are capped at 10 investigations per UTC day; scanning and issue logging continue when the AI budget is exhausted.</p>
  <section id="login" class="panel">
-  <h2>Owner sign-in</h2><p>Enter your owner account password. A one-time code will then be sent to the account email. Site Doctor access lasts 15 minutes per verified session.</p>
+  <h2>Owner sign-in</h2><p>Enter your owner account password. A one-time email verification will then be sent to the account email. Enter its six-digit code, or use its one-time sign-in link if your email template sends a link. Site Doctor access lasts 15 minutes per verified session.</p>
   <form id="loginForm"><label for="email">Email</label><input id="email" type="email" autocomplete="username" required><label for="password">Password</label><input id="password" type="password" autocomplete="current-password" required><button id="loginButton" type="submit">Continue to email verification</button></form>
   <p id="authMessage" role="status" aria-live="polite"></p>
  </section>
  <section id="emailVerification" class="panel" hidden>
   <h2>Check your owner email</h2>
-  <p>A one-time verification code was requested for <strong id="verificationEmail"></strong>. Enter the code below to unlock Site Doctor.</p>
+  <p>A one-time verification was requested for <strong id="verificationEmail"></strong>. Enter the six-digit code below, or click the sign-in link in that email to finish verification.</p>
   <form id="verificationForm"><label for="verificationCode">Email verification code</label><input id="verificationCode" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" minlength="6" required><button id="verifyButton" type="submit">Verify and open Site Doctor</button></form>
   <button id="restartSignIn" class="secondary" type="button">Start over</button>
   <p id="verificationMessage" role="status" aria-live="polite"></p>
