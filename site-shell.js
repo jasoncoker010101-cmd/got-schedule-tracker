@@ -12,7 +12,7 @@ const links=document.createElement("div");links.className="got-shell-links";
 for(const [label,href] of items){const a=document.createElement("a");a.href=href;a.textContent=label;if(page===href){a.classList.add("active");a.setAttribute("aria-current","page");}links.append(a);}
 const tools=document.createElement("div");tools.className="got-shell-tools";tools.setAttribute("aria-label","Account tools");
 const oldNav=document.querySelector("nav.main-nav");
-if(oldNav){const replay=oldNav.querySelector(".mascot-replay-button");const account=oldNav.querySelector(".account-area");if(replay)tools.append(replay);if(account)tools.append(account);}
+if(oldNav){const account=oldNav.querySelector(".account-area");if(account)tools.append(account);}
 if(tools.childElementCount)nav.append(links,tools);else nav.append(links);
 header.append(brand,nav);document.body.insertBefore(header,document.body.firstChild);
 document.querySelectorAll("nav.main-nav,nav.site-nav,header.topbar,header.site-header").forEach(node=>node.remove());
