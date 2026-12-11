@@ -4578,10 +4578,19 @@ input,select,textarea{accent-color:var(--got-gold)}
     const iframe = document.createElement("iframe");
     // Use YouTube's standard embed endpoint for the broadest compatibility
     // with mobile browsers and in-app webviews.
-    iframe.src = `https://www.youtube.com/embed/${encodeURIComponent(videoId)}?autoplay=1&playsinline=1&rel=0&modestbranding=1`;
+    const embedParams = new URLSearchParams({
+      autoplay: "1",
+      playsinline: "1",
+      rel: "0",
+      modestbranding: "1",
+      origin: window.location.origin
+    });
+    // Use YouTube's privacy-enhanced host. Explicitly send the site origin;
+    // some Android browsers/webviews reject embeds without a usable referrer.
+    iframe.src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(videoId)}?${embedParams.toString()}`;
     iframe.title = title ? `G.O.T Games reaction: ${title}` : "G.O.T Games YouTube reaction";
     iframe.loading = "eager";
-    iframe.referrerPolicy = "strict-origin-when-cross-origin";
+    iframe.referrerPolicy = "origin";
     iframe.allow = "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share";
     iframe.allowFullscreen = true;
     iframe.addEventListener("error", () => {
