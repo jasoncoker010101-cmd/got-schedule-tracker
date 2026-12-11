@@ -1,7 +1,7 @@
 (() => {
 "use strict";
 const page=(location.pathname.split("/").pop()||"index.html").toLowerCase();
-const items=[["Schedule","index.html"],["Profile","profile.html"],["Fanbase","player-directory.html"],["Nexus","nexus.html"],["Anime","anime.html"],["Alerts","notifications.html"],["Help","help.html"]];
+const items=[["Schedule","index.html"],["Profile","profile.html"],["Fanbase","player-directory.html"],["Anime","anime.html"],["Alerts","notifications.html"],["Help","help.html"]];
 items.push(["Admin","admin.html"]);
 if(page==="admin.html"||page==="site-doctor.html"){items.push(["Site Doctor","site-doctor.html"]);}
 const header=document.createElement("header");header.className="got-site-shell";header.setAttribute("role","banner");
