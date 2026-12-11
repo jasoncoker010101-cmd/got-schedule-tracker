@@ -217,6 +217,11 @@
     } catch (error) { host.textContent = "Could not load your personal watch list."; console.warn(error); }
   }
   window.GOTProgress = { track, saveFavorite, syncFavorites, renderProfile, renderAnimeContinue };
+  db?.auth?.onAuthStateChange(() => {
+    setTimeout(() => {
+      syncFavorites().then(renderAnimeContinue).catch(error => console.warn("G.O.T account sync:", error.message));
+    }, 0);
+  });
   syncFavorites().then(renderAnimeContinue).catch(error => { console.warn("G.O.T account sync:", error.message); renderAnimeContinue(); });
   document.dispatchEvent(new Event("got-progress-ready"));
 })();
