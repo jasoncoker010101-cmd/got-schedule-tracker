@@ -2253,17 +2253,21 @@ input,select,textarea{accent-color:var(--got-gold)}
         "select",
         "anime_title,season_number,episode_start,episode_end,link_type,youtube_url,patreon_url,video_title,uploaded_at"
       );
-      url.searchParams.set("order", "season_number.asc,episode_start.asc");
+      // Use PostgREST's documented limit/offset query parameters rather
+      // than Range headers. Production logs showed Range: 1000-1999 returning
+      // HTTP 416 (PGRST103), which made this loader discard all rows already
+      // fetched. A unique id order keeps pages stable when rows share a season
+      // and episode number.
+      url.searchParams.set("order", "id.asc");
       url.searchParams.set("limit", String(pageSize));
+      url.searchParams.set("offset", String(offset));
 
       const response = await fetchWithTimeout(url.toString(), {
         method: "GET",
         headers: {
           "apikey": SUPABASE_KEY,
           "Authorization": `Bearer ${SUPABASE_KEY}`,
-          "Accept": "application/json",
-          "Range-Unit": "items",
-          "Range": `${offset}-${offset + pageSize - 1}`
+          "Accept": "application/json"
         }
       }, 10000);
 
