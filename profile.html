@@ -637,6 +637,10 @@ main{width:min(1180px,calc(100% - 42px));margin:36px auto 72px}
   let currentUser = null;
   let currentProfile = null;
   let currentRoles = [];
+  let progressProfileUserId = null;
+  document.addEventListener("got-progress-ready", () => {
+    if (progressProfileUserId) window.GOTProgress?.renderProfile(progressProfileUserId);
+  });
 
   const roleSettings = {
     owner:{label:"♛ Owner",className:"role-owner"},
@@ -775,6 +779,7 @@ main{width:min(1180px,calc(100% - 42px));margin:36px auto 72px}
       if(!profile) { showNotFound(); return; }
       const roles = await loadProfileRoles(profile.id);
       showProfile(profile,roles);
+      progressProfileUserId = profile.id;
       window.GOTProgress?.renderProfile(profile.id);
     } catch(error) {
       console.error("Profile loading error:",error);
