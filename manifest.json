@@ -1,17 +1,30 @@
 {
-  "name": "G.O.T Games Schedule",
-  "short_name": "G.O.T Schedule",
-  "description": "Unofficial fan-made weekly stream and upload schedule for G.O.T Games.",
-  "start_url": "./",
+  "name": "G.O.T. Games",
+  "short_name": "G.O.T.",
+  "description": "Your G.O.T. Games hub for anime, reactions, watch progress, badges and schedules.",
+  "start_url": "/",
+  "scope": "/",
   "display": "standalone",
-  "background_color": "#10161c",
-  "theme_color": "#10161c",
+  "orientation": "portrait-primary",
+  "background_color": "#090d14",
+  "theme_color": "#090d14",
+  "categories": [
+    "entertainment",
+    "games"
+  ],
+  "prefer_related_applications": false,
   "icons": [
     {
-      "src": "favicon.png",
+      "src": "/favicon.png",
       "sizes": "128x128",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
+    },
+    {
+      "src": "/got-app-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
     }
   ]
 }
