@@ -62,6 +62,12 @@ function extractSeasonNumber(text: string): number | null {
 }
 
 function extractEpisodeRange(text: string): { start: number; end: number } | null {
+  const compact = text.match(/\bS\d{1,2}\s*E(?:P)?\.?\s*(\d{1,3})(?:\s*(?:-|–|—|TO|THROUGH)\s*(?:E(?:P)?\.?\s*)?(\d{1,3}))?\b/i);
+  if (compact) {
+    const start = Number(compact[1]), end = Number(compact[2] ?? compact[1]);
+    if (Number.isInteger(start) && Number.isInteger(end) && start >= 1 && end >= start && end - start <= 20) return { start, end };
+    return null;
+  }
   const forward = /\b(?:EPISODES?|EPS?\.?|E)\s*#?\s*(\d{1,3})(?:\s*(?:-|–|—|TO|THROUGH|&|AND)\s*(?:(?:EPISODES?|EPS?\.?)\s*)?#?\s*(\d{1,3}))?\b/i;
   const reverse = /\b(\d{1,3})\s*(?:-|–|—|TO|THROUGH)\s*(\d{1,3})\s*(?:EPISODES?|EPS?\.?)\b/i;
   const match = text.match(forward) ?? text.match(reverse);
