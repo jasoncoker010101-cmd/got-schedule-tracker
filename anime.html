@@ -1911,6 +1911,11 @@ input,select,textarea{accent-color:var(--got-gold)}
   // =========================================================
 
   let favorites = loadFavorites();
+  window.addEventListener("got-favorites-synced", () => {
+    favorites = loadFavorites();
+    updateFavoriteCount();
+    renderLastResults();
+  });
 
   let mode = "discover";
   let page = 1;
@@ -3886,6 +3891,7 @@ input,select,textarea{accent-color:var(--got-gold)}
     }
 
     saveFavorites();
+    window.GOTProgress?.saveFavorite(anime, !!favorites[anime.id]);
     renderLastResults();
   }
 
