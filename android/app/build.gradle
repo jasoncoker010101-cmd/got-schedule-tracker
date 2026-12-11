@@ -1,7 +1,39 @@
 plugins { id 'com.android.application' }
+
+def signingReady = System.getenv("ANDROID_KEYSTORE_BASE64") &&
+    System.getenv("ANDROID_KEYSTORE_PASSWORD") &&
+    System.getenv("ANDROID_KEY_ALIAS") &&
+    System.getenv("ANDROID_KEY_PASSWORD")
+
 android {
  namespace 'com.gotgames.mobile'
  compileSdk 36
- defaultConfig { applicationId 'com.gotgames.mobile'; minSdk 23; targetSdk 36; versionCode 1; versionName '1.0.0' }
+ defaultConfig {
+   applicationId 'com.gotgames.mobile'
+   minSdk 23
+   targetSdk 36
+   versionCode 1
+   versionName '1.0.0'
+ }
+ signingConfigs {
+   release {
+     if (signingReady) {
+       storeFile file("${buildDir}/got-games-upload-key.jks")
+       storePassword System.getenv("ANDROID_KEYSTORE_PASSWORD")
+       keyAlias System.getenv("ANDROID_KEY_ALIAS")
+       keyPassword System.getenv("ANDROID_KEY_PASSWORD")
+     }
+   }
+ }
+ buildTypes {
+   release {
+     if (signingReady) {
+       signingConfig signingConfigs.release
+     }
+   }
+ }
 }
-dependencies { implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.6.2' }
+
+dependencies {
+ implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.6.2'
+}
