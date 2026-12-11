@@ -168,24 +168,34 @@ def run(root=Path("."), html=None, now=None):
         print("Discord schedule is newer; YouTube fallback left it unchanged.");return False
 
     try:
-        image_url=post["images"][0]
-        flyer=get(image_url,MAX_IMAGE)
         from fetch_schedule import decode_flyer
-        flyer=decode_flyer(flyer)
-        digest=hashlib.sha256(flyer).hexdigest()
         state=read_json(root/"schedule"/"youtube-state.json",{})
+        discord_state=read_json(root/"schedule"/"state.json",{})
+        flyer=parsed=digest=None
+        failures=[]
+        # YouTube exposes several thumbnail sizes for one post. Try each image
+        # until a full-size, readable weekly flyer passes the existing checks.
+        for image_url in post["images"]:
+            try:
+                candidate=decode_flyer(get(image_url,MAX_IMAGE))
+                candidate_digest=hashlib.sha256(candidate).hexdigest()
+                with tempfile.TemporaryDirectory() as folder:
+                    path=Path(folder)/"flyer.png";path.write_bytes(candidate)
+                    candidate_parsed=parse_image(path,post["published"])
+                flyer,digest,parsed=candidate,candidate_digest,candidate_parsed
+                break
+            except Exception as error:
+                failures.append(str(error))
+                print("YouTube image variant rejected:",error)
+        if parsed is None:
+            raise RuntimeError("No YouTube image variant passed flyer validation: "+"; ".join(failures))
         if state.get("id")==post["id"] and state.get("sha256")==digest:
             print("YouTube post already processed.");return False
-        discord_state=read_json(root/"schedule"/"state.json",{})
         if discord_state.get("image_sha256")==digest:
             write_atomic(root/"schedule"/"youtube-state.json",{"id":post["id"],"url":post["url"],"sha256":digest,"status":"same_as_discord"})
             print("YouTube flyer matches Discord; no duplicate schedule created.");return False
-        with tempfile.TemporaryDirectory() as folder:
-            path=Path(folder)/"flyer.png";path.write_bytes(flyer)
-            parsed=parse_image(path,post["published"])
         if parsed["weekStart"] < current.get("weekStart",""):
             print("YouTube flyer is older than the published week; schedule retained.");return False
-
         archive=root/"schedule"/"archive";old_week=current.get("weekStart","")
         if old_week and old_week != parsed["weekStart"]:
             write_atomic(archive/(old_week+".json"),current)
