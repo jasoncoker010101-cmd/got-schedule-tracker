@@ -156,7 +156,15 @@ async function getAniListSeriesPartNumber(media: any): Promise<number | null> {
   return null;
 }
 
+function cleanSelectedAnimeTitle(value: string): string {
+  return value
+    .replace(/\b(?:SEASON|PART)\s*(?:\d{1,2}|[IVXLCDM]{1,8})\b/gi, " ")
+    .replace(/\b(?:EPISODES?|EPS?\.?|EP|E)\s*#?\s*\d{1,3}(?:\s*(?:-|–|—|TO|THROUGH|&|AND)\s*\d{1,3})?/gi, " ")
+    .replace(/[\s:|–—-]+$/g, "").replace(/\s+/g, " ").trim();
+}
+
 async function verifySelectedAnime(animeTitle: string, anilistId: number): Promise<SelectedAnimeVerification> {
+  const identityQuery = cleanSelectedAnimeTitle(animeTitle) || animeTitle;
   const anilistQuery = \`query ($id: Int!) {
     Media(id: $id, type: ANIME) {
       id title { english romaji native } synonyms format episodes
@@ -164,10 +172,10 @@ async function verifySelectedAnime(animeTitle: string, anilistId: number): Promi
     }
   }\`;
   const kitsuUrl = "https://kitsu.io/api/edge/anime?" +
-    new URLSearchParams({ "filter[text]": animeTitle, "page[limit]": "12" }).toString();
+    new URLSearchParams({ "filter[text]": identityQuery, "page[limit]": "12" }).toString();
   const malClientId = Deno.env.get("MAL_CLIENT_ID");
   const malUrl = "https://api.myanimelist.net/v2/anime?" +
-    new URLSearchParams({ q: animeTitle, limit: "10", fields: "id,title,alternative_titles" }).toString();
+    new URLSearchParams({ q: identityQuery, limit: "10", fields: "id,title,alternative_titles" }).toString();
 
   const tasks: Promise<any>[] = [
     fetchIdentityJson("https://graphql.anilist.co", {
@@ -201,7 +209,7 @@ async function verifySelectedAnime(animeTitle: string, anilistId: number): Promi
     ani.title?.english, ani.title?.romaji, ani.title?.native,
     ...(Array.isArray(ani.synonyms) ? ani.synonyms : []),
   ].filter((x): x is string => typeof x === "string" && x.length > 0);
-  const titleScore = animeNameSimilarity(animeTitle, aniNames);
+  const titleScore = animeNameSimilarity(identityQuery, aniNames);
   sources.push("AniList");
   const kitsuScore = Math.max(0, ...kitsuRows.map((item: any) => {
     const attrs = item?.attributes ?? {};
