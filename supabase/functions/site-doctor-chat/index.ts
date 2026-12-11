@@ -67,6 +67,54 @@ async function fetchProjectContext(question: string, admin: ReturnType<typeof cr
   const context: Record<string, unknown> = { project_identity: PROJECT_IDENTITY };
   const sources: string[] = [];
   const warnings: string[] = [];
+  // Put the live inventory first so later context-size limits cannot truncate it.
+  const managementToken = Deno.env.get("SITE_DOCTOR_SUPABASE_ACCESS_TOKEN") || "";
+  if (!managementToken) {
+    context.edge_functions = {
+      status: "UNVERIFIED",
+      evidence_id: "supabase-edge-functions-live",
+      checked_at: new Date().toISOString(),
+      reason: "SITE_DOCTOR_SUPABASE_ACCESS_TOKEN is not configured; no live Management API inventory was retrieved.",
+      functions: [],
+    };
+    warnings.push("Supabase Edge Function inventory unavailable: configure SITE_DOCTOR_SUPABASE_ACCESS_TOKEN in Edge Function secrets.");
+  } else {
+    try {
+      const inventoryResponse = await fetch("https://api.supabase.com/v1/projects/" + PROJECT_IDENTITY.supabase_project_ref + "/functions", {
+        headers: { "Authorization": "Bearer " + managementToken, "Accept": "application/json" },
+        signal: AbortSignal.timeout(9000),
+      });
+      if (!inventoryResponse.ok) throw new Error("Management API HTTP " + inventoryResponse.status);
+      const inventoryPayload = await inventoryResponse.json();
+      const inventory = Array.isArray(inventoryPayload) ? inventoryPayload :
+        (Array.isArray(inventoryPayload?.functions) ? inventoryPayload.functions : null);
+      if (!inventory) throw new Error("Management API returned an unexpected inventory shape.");
+      context.edge_functions = {
+        status: "VERIFIED",
+        evidence_id: "supabase-edge-functions-live",
+        checked_at: new Date().toISOString(),
+        project_ref: PROJECT_IDENTITY.supabase_project_ref,
+        count: inventory.length,
+        functions: inventory.map((fn: any) => ({
+          name: String(fn.slug || fn.name || ""),
+          status: String(fn.status || fn.state || "UNKNOWN"),
+          version: Number.isFinite(Number(fn.version)) ? Number(fn.version) : null,
+          verify_jwt: typeof fn.verify_jwt === "boolean" ? fn.verify_jwt : null,
+          updated_at: fn.updated_at || fn.updatedAt || null,
+        })).filter((fn: any) => fn.name),
+      };
+      sources.push("Supabase Edge Function Management API");
+    } catch (error) {
+      context.edge_functions = {
+        status: "UNVERIFIED",
+        evidence_id: "supabase-edge-functions-live",
+        checked_at: new Date().toISOString(),
+        reason: error instanceof Error ? error.message : "Management API request failed.",
+        functions: [],
+      };
+      warnings.push("Supabase Edge Function inventory could not be verified.");
+    }
+  }
   const tokens = words(question);
   let repoFiles: string[] = [];
 
@@ -148,56 +196,6 @@ async function fetchProjectContext(question: string, admin: ReturnType<typeof cr
     sources.push("Live website");
   } catch (error) {
     warnings.push("Live website context unavailable: " + (error instanceof Error ? error.message : "request failed"));
-  }
-
-  // Live Supabase Edge Function inventory. This requires a Supabase
-  // Management API access token; never substitute a remembered/static list.
-  const managementToken = Deno.env.get("SITE_DOCTOR_SUPABASE_ACCESS_TOKEN") || "";
-  if (!managementToken) {
-    context.edge_functions = {
-      status: "UNVERIFIED",
-      evidence_id: "supabase-edge-functions-live",
-      checked_at: new Date().toISOString(),
-      reason: "SUPABASE_ACCESS_TOKEN is not configured; no live Management API inventory was retrieved.",
-      functions: [],
-    };
-    warnings.push("Supabase Edge Function inventory unavailable: configure SUPABASE_ACCESS_TOKEN to enable live inventory checks.");
-  } else {
-    try {
-      const inventoryResponse = await fetch("https://api.supabase.com/v1/projects/" + PROJECT_IDENTITY.supabase_project_ref + "/functions", {
-        headers: { "Authorization": "Bearer " + managementToken, "Accept": "application/json" },
-        signal: AbortSignal.timeout(9000),
-      });
-      if (!inventoryResponse.ok) throw new Error("Management API HTTP " + inventoryResponse.status);
-      const inventoryPayload = await inventoryResponse.json();
-      const inventory = Array.isArray(inventoryPayload) ? inventoryPayload :
-        (Array.isArray(inventoryPayload?.functions) ? inventoryPayload.functions : null);
-      if (!inventory) throw new Error("Management API returned an unexpected inventory shape.");
-      context.edge_functions = {
-        status: "VERIFIED",
-        evidence_id: "supabase-edge-functions-live",
-        checked_at: new Date().toISOString(),
-        project_ref: PROJECT_IDENTITY.supabase_project_ref,
-        count: inventory.length,
-        functions: inventory.map((fn: any) => ({
-          name: String(fn.slug || fn.name || ""),
-          status: String(fn.status || fn.state || "UNKNOWN"),
-          version: Number.isFinite(Number(fn.version)) ? Number(fn.version) : null,
-          verify_jwt: typeof fn.verify_jwt === "boolean" ? fn.verify_jwt : null,
-          updated_at: fn.updated_at || fn.updatedAt || null,
-        })).filter((fn: any) => fn.name),
-      };
-      sources.push("Supabase Edge Function Management API");
-    } catch (error) {
-      context.edge_functions = {
-        status: "UNVERIFIED",
-        evidence_id: "supabase-edge-functions-live",
-        checked_at: new Date().toISOString(),
-        reason: error instanceof Error ? error.message : "Management API request failed.",
-        functions: [],
-      };
-      warnings.push("Supabase Edge Function inventory could not be verified.");
-    }
   }
 
   // Read only Site Doctor's operational tables. No user profiles, secrets, auth
