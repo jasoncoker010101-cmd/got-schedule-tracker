@@ -2909,27 +2909,21 @@ input,select,textarea{accent-color:var(--got-gold)}
           const videoId = getYouTubeVideoId(reactionLink.youtube_url);
           const videoTitle = safeText(reactionLink.video_title);
           if (videoId) {
-            // Keep a real YouTube link underneath the in-page player action.
-            // If an embedded player is blocked by a browser/webview, the link
-            // remains a functional fallback instead of being a dead button.
+            // Open YouTube's standalone player page (not an iframe inside G.O.T).
+            // The embed URL at the top level loads the actual player directly.
             chip = document.createElement("a");
-            chip.href = reactionLink.youtube_url;
-            // Navigate in the current tab on mobile and desktop. Avoid
-            // popup/new-tab blockers and keep the tap a native browser action.
-            chip.target = "_self";
+            const playerUrl = new URL(`https://www.youtube.com/embed/${encodeURIComponent(videoId)}`);
+            playerUrl.searchParams.set("autoplay", "1");
+            playerUrl.searchParams.set("playsinline", "1");
+            chip.href = playerUrl.href;
+            chip.target = "_blank";
+            chip.rel = "noopener noreferrer";
             chip.className = "episode-chip youtube-link";
-            chip.title = videoTitle ? `Watch G.O.T's reaction: ${videoTitle}` : `Watch G.O.T's reaction for episode ${episode}`;
-            chip.setAttribute("aria-label", `Episode ${episode}. Play G.O.T's YouTube reaction.`);
+            chip.title = videoTitle ? `Play G.O.T's reaction: ${videoTitle}` : `Play G.O.T's reaction for episode ${episode}`;
+            chip.setAttribute("aria-label", `Episode ${episode}. Open the YouTube video player.`);
             chip.dataset.videoId = videoId;
             chip.dataset.videoTitle = videoTitle || `${titleFor(anime)} · Episode ${episode}`;
-            chip.dataset.videoUrl = reactionLink.youtube_url;
-            // Navigate directly to the saved YouTube watch page. This uses
-            // YouTube's native player and avoids iframe/embed restrictions in
-            // Android in-app browsers and privacy-focused webviews.
-            chip.href = reactionLink.youtube_url;
-            chip.addEventListener("click", event => {
-              event.stopPropagation();
-            });
+            chip.dataset.videoUrl = playerUrl.href;
           } else {
             chip = document.createElement("a");
             chip.href = reactionLink.youtube_url;
