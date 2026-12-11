@@ -80,6 +80,7 @@ type SelectedAnimeVerification = {
   sources: string[];
   format: string | null;
   episodes: number | null;
+  seriesPartNumber: number | null;
   hasPrequel: boolean;
   note: string;
 };
@@ -121,11 +122,45 @@ async function fetchIdentityJson(url: string, init: RequestInit = {}): Promise<a
   } finally { clearTimeout(timer); }
 }
 
+
+async function getAniListSeriesPartNumber(media: any): Promise<number | null> {
+  if (media?.format !== "TV" || !Number.isInteger(Number(media?.id))) return null;
+  const query = \`query ($id: Int!) {
+    Media(id: $id, type: ANIME) {
+      id format
+      relations { edges { relationType node { id format } } }
+    }
+  }\`;
+  let current = media, partNumber = 1;
+  const seen = new Set<number>([Number(media.id)]);
+  for (let depth = 0; depth < 7; depth++) {
+    const prequels = (current?.relations?.edges ?? []).filter((edge: any) =>
+      edge?.relationType === "PREQUEL" &&
+      Number.isInteger(Number(edge?.node?.id)) &&
+      edge?.node?.format === "TV"
+    );
+    if (!prequels.length) return partNumber;
+    if (prequels.length !== 1) return null;
+    const previousId = Number(prequels[0].node.id);
+    if (seen.has(previousId)) return null;
+    seen.add(previousId);
+    const payload = await fetchIdentityJson("https://graphql.anilist.co", {
+      method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify({ query, variables: { id: previousId } }),
+    });
+    const previous = payload?.data?.Media;
+    if (!previous || previous.format !== "TV") return null;
+    current = previous;
+    partNumber++;
+  }
+  return null;
+}
+
 async function verifySelectedAnime(animeTitle: string, anilistId: number): Promise<SelectedAnimeVerification> {
   const anilistQuery = \`query ($id: Int!) {
     Media(id: $id, type: ANIME) {
       id title { english romaji native } synonyms format episodes
-      relations { edges { relationType node { id } } }
+      relations { edges { relationType node { id format } } }
     }
   }\`;
   const kitsuUrl = "https://kitsu.io/api/edge/anime?" +
@@ -157,7 +192,7 @@ async function verifySelectedAnime(animeTitle: string, anilistId: number): Promi
   if (!ani || Number(ani.id) !== anilistId) {
     return {
       status: "unverified", conflict: false, confidence: 0, sources,
-      format: null, episodes: null, hasPrequel: false,
+      format: null, episodes: null, seriesPartNumber: null, hasPrequel: false,
       note: failures.join(" · ") || "AniList did not return the selected anime ID; the owner-selected ID was retained.",
     };
   }
@@ -184,6 +219,9 @@ async function verifySelectedAnime(animeTitle: string, anilistId: number): Promi
   const conflict = titleScore < 0.72;
   const ambiguous = titleScore >= 0.72 && titleScore < 0.88;
   const status: SelectedAnimeVerification["status"] = conflict ? "ambiguous" : ambiguous ? "ambiguous" : "confirmed";
+  const seriesPartNumber = status === "confirmed" && ani.format === "TV"
+    ? await getAniListSeriesPartNumber(ani).catch(() => null)
+    : null;
   const note = conflict
     ? "The selected AniList ID belongs to " + (ani.title?.english || ani.title?.romaji || "a different anime") +
       ", which does not match the selected anime title. Automatic adding is blocked."
@@ -196,6 +234,7 @@ async function verifySelectedAnime(animeTitle: string, anilistId: number): Promi
     status, conflict, confidence: conflict ? 40 : ambiguous ? 75 : (sources.length > 1 ? 99 : 94),
     sources, format: ani.format ?? null,
     episodes: Number.isInteger(Number(ani.episodes)) ? Number(ani.episodes) : null,
+    seriesPartNumber,
     hasPrequel: (ani.relations?.edges ?? []).some((edge: any) => edge?.relationType === "PREQUEL" && edge?.node?.id),
     note,
   };
@@ -491,9 +530,11 @@ const handler = withSupabase({ auth: "user" }, async (req, ctx) => {
       const nonEpisodeContent = isNonEpisodeContent(item.title);
       const parsed = nonEpisodeContent ? null : parseEpisode(item.title, item.description);
       const catalogSeason = parsed && parsed.season == null && !seasonOneConfirmed &&
-        identityCheck.status === "confirmed" && identityCheck.format === "TV" &&
-        identityCheck.hasPrequel === false && identityCheck.episodes !== null &&
-        parsed.end <= identityCheck.episodes ? 1 : null;
+        identityCheck.status === "confirmed"
+        ? (identityCheck.seriesPartNumber ??
+          (identityCheck.format === "TV" && identityCheck.hasPrequel === false &&
+           identityCheck.episodes !== null && parsed.end <= identityCheck.episodes ? 1 : null))
+        : null;
       const identitySeason = parsed && parsed.season == null
         ? (seasonOneConfirmed ? 1 : inferSeasonFromAnimeIdentity(animeTitle, parsed.start) ?? catalogSeason)
         : null;
@@ -554,9 +595,11 @@ const handler = withSupabase({ auth: "user" }, async (req, ctx) => {
           note = seasonFromAnimeIdentity
             ? (seasonOneConfirmed
                 ? "Likely missing reaction link. Season 1 was confirmed by your required playlist answer."
-                : catalogSeason === 1
-                  ? "Likely missing reaction link. AniList metadata identifies a TV entry with no listed prequel and an episode count covering this range."
-                  : "Likely missing reaction link. Season 1 was confirmed from the selected Chainsaw Man series entry.")
+                : identityCheck.seriesPartNumber !== null
+                  ? "Likely missing reaction link. AniList's TV prequel chain identifies this as Part/Season " + identityCheck.seriesPartNumber + "."
+                  : catalogSeason === 1
+                    ? "Likely missing reaction link. AniList metadata identifies a TV entry with no listed prequel and an episode count covering this range."
+                    : "Likely missing reaction link. Season 1 was confirmed from the selected Chainsaw Man series entry.")
             : seasonInferred
               ? "Likely missing reaction link. Season confirmed by matching episode progression against nearby saved playlist anchors."
               : "Likely missing reaction link. Season was detected explicitly in the video title.";
