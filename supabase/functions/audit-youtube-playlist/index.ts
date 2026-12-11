@@ -526,8 +526,8 @@ const handler = withSupabase({ auth: "user" }, async (req, ctx) => {
           ? "Episode number found, but the season could not be confirmed."
           : "Could not reliably detect an episode number from this title.";
       let cataloguedLinkId: number | null = null;
-      if (identityCheck.conflict) {
-        status = "anime_identity_mismatch";
+      if (identityCheck.status !== "confirmed") {
+        status = "needs_review";
         note = identityCheck.note;
       } else if (existingVideo) {
         status = "already_matched";
