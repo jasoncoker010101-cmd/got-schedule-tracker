@@ -53,7 +53,7 @@ function extractSeasonNumber(text: string): number | null {
   // Anime parts map directly to the matching season slot in the tracker:
   // Part 1 / Part I -> Season 1, Part 7 / Part VII -> Season 7.
   // An explicit SEASON/S label takes precedence if both are present.
-  const explicit = text.match(/\bSEASON\s*(\d{1,2})\b|\bS(\d{1,2})\s*(?=\b|[-|:])/i);
+  const explicit = text.match(/\bSEASON\s*(\d{1,2})\b|\bS(\d{1,2})(?=\s*E(?:P)?\.?\s*\d{1,3}|\s*(?:\b|[-|:]))/i);
   const part = text.match(/\bPART\s*(\d{1,2}|[IVXLCDM]{1,8})\b/i);
   const raw = explicit?.[1] ?? explicit?.[2] ?? part?.[1];
   if (!raw) return null;
@@ -158,6 +158,7 @@ async function getAniListSeriesPartNumber(media: any): Promise<number | null> {
 
 function cleanSelectedAnimeTitle(value: string): string {
   return value
+    .replace(/\bS\d{1,2}\s*E(?:P)?\.?\s*\d{1,3}(?:\s*(?:-|–|—|TO|THROUGH)\s*\d{1,3})?/gi, " ")
     .replace(/\b(?:SEASON|PART)\s*(?:\d{1,2}|[IVXLCDM]{1,8})\b/gi, " ")
     .replace(/\b(?:EPISODES?|EPS?\.?|EP|E)\s*#?\s*\d{1,3}(?:\s*(?:-|–|—|TO|THROUGH|&|AND)\s*\d{1,3})?/gi, " ")
     .replace(/[\s:|–—-]+$/g, "").replace(/\s+/g, " ").trim();
