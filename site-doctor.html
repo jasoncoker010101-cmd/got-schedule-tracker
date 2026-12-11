@@ -15,7 +15,7 @@ p{color:var(--muted);line-height:1.55}.panel,.issue,.run{border:1px solid var(--
 .stat{padding:16px;border:1px solid var(--line);border-radius:5px 14px 5px 14px;background:#111923}.stat strong{display:block;color:var(--gold);font:800 1.8rem "Bricolage Grotesque";margin-top:7px}
 input,select,button{font:inherit;border-radius:5px 10px 5px 10px;padding:11px 13px}input,select{background:#09131d;color:var(--ink);border:1px solid var(--line);width:100%;margin:6px 0}
 button{border:1px solid transparent;background:var(--gold);color:#20170b;font-weight:800;cursor:pointer;margin:5px 5px 5px 0}button.secondary{background:#14232d;color:var(--ink);border-color:var(--line)}
-button:disabled{opacity:.55;cursor:wait}#login{max-width:440px}#dashboard[hidden],#login[hidden]{display:none}
+button:disabled{opacity:.55;cursor:wait}#login{max-width:440px}#dashboard[hidden],#login[hidden],#emailVerification[hidden]{display:none}
 .toolbar{display:flex;gap:9px;align-items:center;flex-wrap:wrap}.toolbar input{flex:1;min-width:180px}.toolbar select{width:auto;min-width:150px}
 .issue{margin:12px 0}.issue-head{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;flex-wrap:wrap}.issue h3{margin:0 0 7px;font-size:1.05rem}.meta{color:var(--muted);font-size:.82rem}.pill{display:inline-block;border:1px solid var(--line);border-radius:99px;padding:4px 9px;font-size:.72rem;text-transform:uppercase;font-weight:800;letter-spacing:.07em}
 .issue p{white-space:pre-wrap;overflow-wrap:anywhere}.ai{margin-top:12px;padding:12px;border-left:2px solid var(--gold);background:rgba(242,189,85,.06)}.ai strong{display:block;color:var(--gold);margin-bottom:5px}
@@ -29,9 +29,16 @@ button:disabled{opacity:.55;cursor:wait}#login{max-width:440px}#dashboard[hidden
  <h1>Site Doctor</h1>
  <p>Independent scheduled checks for the live website. Findings are saved here for owner review. AI explanations are capped at 10 investigations per UTC day; scanning and issue logging continue when the AI budget is exhausted.</p>
  <section id="login" class="panel">
-  <h2>Owner sign-in</h2><p>Only an account with the G.O.T owner role can view this dashboard.</p>
-  <form id="loginForm"><label for="email">Email</label><input id="email" type="email" autocomplete="username" required><label for="password">Password</label><input id="password" type="password" autocomplete="current-password" required><button id="loginButton" type="submit">Sign in</button></form>
+  <h2>Owner sign-in</h2><p>Enter your owner account password. A one-time code will then be sent to the account email. Site Doctor access lasts 15 minutes per verified session.</p>
+  <form id="loginForm"><label for="email">Email</label><input id="email" type="email" autocomplete="username" required><label for="password">Password</label><input id="password" type="password" autocomplete="current-password" required><button id="loginButton" type="submit">Continue to email verification</button></form>
   <p id="authMessage" role="status" aria-live="polite"></p>
+ </section>
+ <section id="emailVerification" class="panel" hidden>
+  <h2>Check your owner email</h2>
+  <p>A one-time verification code was requested for <strong id="verificationEmail"></strong>. Enter the code below to unlock Site Doctor.</p>
+  <form id="verificationForm"><label for="verificationCode">Email verification code</label><input id="verificationCode" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" minlength="6" required><button id="verifyButton" type="submit">Verify and open Site Doctor</button></form>
+  <button id="restartSignIn" class="secondary" type="button">Start over</button>
+  <p id="verificationMessage" role="status" aria-live="polite"></p>
  </section>
  <section id="dashboard" hidden>
   <div class="toolbar"><button id="refresh">Refresh findings</button><button class="secondary" id="logout">Log out</button><span class="meta">Automatic scan: every 6 hours · AI cap: 10/day</span></div>
@@ -52,19 +59,44 @@ const SUPABASE_KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJhbGciOiJIUzI1NiIsInJ
 const db=window.supabase?.createClient(SUPABASE_URL,SUPABASE_KEY);
 const $=id=>document.getElementById(id);
 let allIssues=[];
+let passwordSessionToken=null;
+let verificationEmailAddress="";
 function message(value){$("authMessage").textContent=value;}
-async function ownerSession(){
- const {data,error}=await db.auth.getSession();
- if(error)throw error;
- if(!data.session)return false;
- const {data:role,error:roleError}=await db.from("user_roles").select("role").eq("user_id",data.session.user.id).eq("role","owner").maybeSingle();
- if(roleError||!role)throw new Error("This account does not have owner access.");
- return true;
+function verificationMessage(value){$("verificationMessage").textContent=value;}
+function maskedEmail(value){
+ const parts=String(value||"").split("@");
+ if(parts.length!==2)return "your owner email";
+ const local=parts[0],domain=parts[1];
+ return (local.length<3?local[0]+"*":local.slice(0,2)+"***")+"@"+domain;
 }
-async function showDashboard(){
- const ok=await ownerSession();
- $("login").hidden=ok;$("dashboard").hidden=!ok;
- if(ok)await loadData();
+async function callAccess(action, token, extra={}){
+ const response=await fetch(SUPABASE_URL+"/functions/v1/site-doctor-access",{
+  method:"POST",
+  headers:{"Content-Type":"application/json","apikey":SUPABASE_KEY,"Authorization":"Bearer "+token},
+  body:JSON.stringify({action,...extra}),
+  cache:"no-store"
+ });
+ const payload=await response.json().catch(()=>({error:"The security service returned an invalid response."}));
+ if(!response.ok||!payload.ok)throw new Error(payload.error||"Site Doctor verification failed.");
+ return payload;
+}
+function resetVerification(){
+ passwordSessionToken=null;verificationEmailAddress="";
+ $("emailVerification").hidden=true;$("login").hidden=false;$("dashboard").hidden=true;
+ $("verificationCode").value="";verificationMessage("");
+}
+async function beginEmailVerification(session){
+ if(!session?.access_token||!session.user?.email)throw new Error("Sign in again to continue.");
+ const result=await callAccess("begin",session.access_token);
+ passwordSessionToken=session.access_token;
+ verificationEmailAddress=session.user.email;
+ const {error}=await db.auth.signInWithOtp({email:verificationEmailAddress,options:{shouldCreateUser:false}});
+ if(error){passwordSessionToken=null;throw error;}
+ $("verificationEmail").textContent=maskedEmail(verificationEmailAddress);
+ $("login").hidden=true;$("dashboard").hidden=true;$("emailVerification").hidden=false;
+ $("verificationCode").focus();
+ verificationMessage("Code requested. It expires in 10 minutes.");
+ return result;
 }
 function safeDate(value){if(!value)return "—";const d=new Date(value);return Number.isNaN(d.getTime())?"—":d.toLocaleString();}
 function renderIssues(){
@@ -110,10 +142,51 @@ async function loadData(){
  }catch(error){message("Could not load Site Doctor data: "+(error.message||String(error)));}
  finally{$("refresh").disabled=false;}
 }
-$("loginForm").addEventListener("submit",async event=>{event.preventDefault();$("loginButton").disabled=true;try{const {error}=await db.auth.signInWithPassword({email:$("email").value,password:$("password").value});if(error)throw error;await showDashboard();}catch(error){message(error.message||"Sign-in failed.");}finally{$("loginButton").disabled=false;}});
+$("loginForm").addEventListener("submit",async event=>{
+ event.preventDefault();$("loginButton").disabled=true;message("Checking owner password…");
+ try{
+  const {data,error}=await db.auth.signInWithPassword({email:$("email").value.trim(),password:$("password").value});
+  if(error)throw error;
+  $("password").value="";
+  await beginEmailVerification(data.session);
+  message("");
+ }catch(error){message(error.message||"Sign-in failed.");}
+ finally{$("loginButton").disabled=false;}
+});
+$("verificationForm").addEventListener("submit",async event=>{
+ event.preventDefault();$("verifyButton").disabled=true;verificationMessage("Verifying email code…");
+ try{
+  if(!passwordSessionToken||!verificationEmailAddress)throw new Error("Your password check expired. Start over.");
+  const {data,error}=await db.auth.verifyOtp({email:verificationEmailAddress,token:$("verificationCode").value.trim(),type:"email"});
+  if(error)throw error;
+  const secondToken=data?.session?.access_token;
+  if(!secondToken)throw new Error("Email verification did not create a secure session. Try again.");
+  const grant=await callAccess("complete",passwordSessionToken,{second_factor_access_token:secondToken});
+  passwordSessionToken=null;
+  $("emailVerification").hidden=true;$("dashboard").hidden=false;
+  verificationMessage("Verified. Site Doctor access is available for 15 minutes.");
+  await loadData();
+ }catch(error){verificationMessage(error.message||"The code could not be verified.");}
+ finally{$("verifyButton").disabled=false;}
+});
+$("restartSignIn").addEventListener("click",resetVerification);
 $("refresh").addEventListener("click",loadData);
-$("logout").addEventListener("click",async()=>{await db.auth.signOut();$("dashboard").hidden=true;$("login").hidden=false;message("Signed out.");});
+$("logout").addEventListener("click",async()=>{
+ try{
+  const {data}=await db.auth.getSession();
+  if(data.session?.access_token)await callAccess("revoke",data.session.access_token);
+ }catch(_error){}
+ await db.auth.signOut();
+ resetVerification();message("Signed out.");
+});
 $("search").addEventListener("input",renderIssues);$("statusFilter").addEventListener("change",renderIssues);
-(async()=>{if(!db){message("Supabase authentication did not load.");return;}try{await showDashboard();}catch(error){$("login").hidden=false;$("dashboard").hidden=true;message(error.message||"Owner verification failed.");}})();
+(async()=>{
+ if(!db){message("Supabase authentication did not load.");return;}
+ const {data,error}=await db.auth.getSession();
+ if(error){message(error.message);return;}
+ if(data.session?.user?.email)$("email").value=data.session.user.email;
+ $("login").hidden=false;$("emailVerification").hidden=true;$("dashboard").hidden=true;
+ message("Enter your owner password to request a new verification code.");
+})();
 </script>
 </body></html>
