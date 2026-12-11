@@ -176,7 +176,7 @@ def run(root=Path("."), html=None, now=None):
         failures=[]
         # YouTube exposes several thumbnail sizes for one post. Try each image
         # until a full-size, readable weekly flyer passes the existing checks.
-        debug_dir=Path(".schedule-debug");debug_dir.mkdir(exist_ok=True)
+        debug_dir=Path("schedule-debug");debug_dir.mkdir(exist_ok=True)
         for image_index,image_url in enumerate(post["images"]):
             try:
                 raw_image=get(image_url,MAX_IMAGE)
