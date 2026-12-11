@@ -236,7 +236,7 @@ input,select,textarea{accent-color:var(--got-gold)}
  </section>
  <section class="panel" id="youtubeAutoScanPanel" aria-labelledby="youtubeAutoScanTitle" style="margin:22px 0;border-color:rgba(242,189,85,.3)">
   <h2 id="youtubeAutoScanTitle">Latest YouTube Upload Scanner</h2>
-  <p class="muted">Test the automatic checker against the channel's 10 newest uploads and FirstWatchers catalogue. Test mode does not save anything to the review queue or publish episode links.</p>
+  <p class="muted">Test the automatic checker against the channel's newest uploads and FirstWatchers catalogue. It compares anime titles and aliases across AniList and Kitsu (plus MyAnimeList when configured), reads YouTube descriptions, separates season/part labels from episode numbers, and checks playlist/catalogue relationships. Uncertain or non-episode matches stay visible for review. Test mode does not save anything or publish links.</p>
   <div class="row"><button type="button" id="runYoutubeTestScan">Run test scan</button><span class="muted" id="youtubeTestScanStatus" role="status" aria-live="polite">Ready · owner sign-in required</span></div>
   <div id="youtubeTestScanResults" class="report" hidden aria-live="polite"></div>
  </section>
