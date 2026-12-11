@@ -931,6 +931,23 @@
       box-shadow: 0 0 10px rgba(130,214,160,.35), inset 0 0 7px rgba(130,214,160,.08);
     }
 
+    /* A saved reaction remains a clearly playable link even after it is watched. */
+    .episode-chip.youtube-link.watched {
+      border-color: rgba(242,189,85,.85);
+      background: rgba(242,189,85,.16);
+      color: var(--accent);
+      box-shadow: 0 0 9px rgba(242,189,85,.12);
+    }
+    .episode-chip.youtube-link {
+      min-height: 38px;
+      min-width: 42px;
+      padding: 7px 9px;
+      pointer-events: auto !important;
+      touch-action: manipulation;
+      position: relative;
+      z-index: 1;
+    }
+
     .episode-note {
       margin-top: 8px;
       color: var(--muted);
@@ -2871,11 +2888,11 @@ input,select,textarea{accent-color:var(--got-gold)}
             chip.title = videoTitle ? `Watch G.O.T's reaction: ${videoTitle}` : `Watch G.O.T's reaction for episode ${episode}`;
             chip.setAttribute("aria-label", `Episode ${episode}. Play G.O.T's YouTube reaction on this page.`);
             chip.setAttribute("aria-haspopup", "dialog");
-            chip.addEventListener("click", () => openReactionPlayer(
-              videoId,
-              videoTitle || `${titleFor(anime)} · Episode ${episode}`,
-              reactionLink.youtube_url
-            ));
+            // Store the reaction on the control and use delegated handling.
+            // This keeps taps working even when episode lists are re-rendered.
+            chip.dataset.videoId = videoId;
+            chip.dataset.videoTitle = videoTitle || `${titleFor(anime)} · Episode ${episode}`;
+            chip.dataset.videoUrl = reactionLink.youtube_url;
           } else {
             chip = document.createElement("a");
             chip.href = reactionLink.youtube_url;
@@ -4502,13 +4519,20 @@ input,select,textarea{accent-color:var(--got-gold)}
   }
 
   function openReactionPlayer(videoId, title, originalUrl) {
-    if (!reactionPlayerModal || !reactionPlayerFrame || !/^[A-Za-z0-9_-]{11}$/.test(videoId)) return;
+    if (!reactionPlayerModal || !reactionPlayerFrame || !/^[A-Za-z0-9_-]{11}$/.test(videoId)) {
+      if (originalUrl) window.open(originalUrl, "_blank", "noopener,noreferrer");
+      return;
+    }
 
     reactionPlayerPreviousFocus = document.activeElement;
     reactionPlayerPreviousOverflow = document.body.style.overflow;
     reactionPlayerTitle.textContent = title || "Watch reaction";
-    reactionPlayerYoutubeLink.href = originalUrl;
+    reactionPlayerYoutubeLink.href = originalUrl || "#";
     reactionPlayerFrame.replaceChildren();
+
+    // Reveal the player first so mobile browsers don't initialize a hidden iframe.
+    reactionPlayerModal.hidden = false;
+    document.body.style.overflow = "hidden";
 
     const iframe = document.createElement("iframe");
     iframe.src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(videoId)}?rel=0&modestbranding=1`;
@@ -4517,11 +4541,11 @@ input,select,textarea{accent-color:var(--got-gold)}
     iframe.referrerPolicy = "strict-origin-when-cross-origin";
     iframe.allow = "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share";
     iframe.allowFullscreen = true;
+    iframe.addEventListener("error", () => {
+      reactionPlayerTitle.textContent = "The embedded player couldn't load. Use the YouTube link below.";
+    }, { once: true });
     // Do not sandbox YouTube: its player needs its normal iframe permissions to start playback.
     reactionPlayerFrame.append(iframe);
-
-    reactionPlayerModal.hidden = false;
-    document.body.style.overflow = "hidden";
     reactionPlayerClose.focus();
   }
 
@@ -4535,6 +4559,23 @@ input,select,textarea{accent-color:var(--got-gold)}
     }
     reactionPlayerPreviousFocus = null;
   }
+
+  // One delegated click handler covers every dynamically rendered episode button.
+  // Capture phase prevents surrounding cards or page widgets from swallowing taps.
+  document.addEventListener("click", event => {
+    const chip = event.target instanceof Element
+      ? event.target.closest("button.episode-chip.youtube-link[data-video-id]")
+      : null;
+    if (!chip) return;
+
+    event.preventDefault();
+    event.stopPropagation();
+    openReactionPlayer(
+      chip.dataset.videoId,
+      chip.dataset.videoTitle,
+      chip.dataset.videoUrl
+    );
+  }, true);
 
   reactionPlayerClose?.addEventListener("click", closeReactionPlayer);
   reactionPlayerModal?.addEventListener("click", event => {
