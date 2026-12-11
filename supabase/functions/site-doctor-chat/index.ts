@@ -165,6 +165,13 @@ async function fetchProjectContext(question: string, admin: ReturnType<typeof cr
   }
   return { context, sources, warnings };
 }
+function quotaFromHeaders(headers: Headers) {
+  const read=(...names:string[])=>{for(const name of names){const raw=headers.get(name);if(raw!==null&&raw.trim()!==""&&Number.isFinite(Number(raw)))return Number(raw);}return null;};
+  const remainingRequests=read("x-ratelimit-remaining-requests","x-ratelimit-remaining","ratelimit-remaining");
+  const remainingTokens=read("x-ratelimit-remaining-tokens","x-ratelimit-remaining-tokens-minute","ratelimit-remaining-tokens");
+  const limitRequests=read("x-ratelimit-limit-requests","ratelimit-limit");
+  return {remaining_requests:remainingRequests,remaining_tokens:remainingTokens,limit_requests:limitRequests};
+}
 async function compatible(url: string, key: string, model: string, messages: unknown[]) {
   const r = await fetch(url, {
     method: "POST",
@@ -172,11 +179,25 @@ async function compatible(url: string, key: string, model: string, messages: unk
     body: JSON.stringify({ model, messages, temperature: 0.4, max_tokens: 1000 }),
     signal: AbortSignal.timeout(23000),
   });
+  const quota=quotaFromHeaders(r.headers);
   if (!r.ok) throw new Error("Provider returned " + r.status);
   const j = await r.json();
   const text = j?.choices?.[0]?.message?.content;
   if (typeof text !== "string" || !text.trim()) throw new Error("Provider returned an empty answer.");
-  return text.trim();
+  return {text:text.trim(),quota};
+}
+async function cohere(key:string,messages:any[]){
+ const r=await fetch("https://api.cohere.com/v2/chat",{method:"POST",headers:{"Authorization":"Bearer "+key,"Content-Type":"application/json"},body:JSON.stringify({model:"command-r7b-12-2024",messages:messages.map((m:any)=>({role:m.role==="system"?"system":m.role==="assistant"?"assistant":"user",content:m.content})),max_tokens:1000}),signal:AbortSignal.timeout(23000)});
+ const quota=quotaFromHeaders(r.headers);if(!r.ok)throw new Error("Cohere returned "+r.status);
+ const j=await r.json();const text=Array.isArray(j?.message?.content)?j.message.content.map((p:any)=>p.text||"").join(""):"";
+ if(!text.trim())throw new Error("Cohere returned an empty answer.");return {text:text.trim(),quota};
+}
+async function cloudflare(account:string,key:string,messages:any[]){
+ const model="@cf/meta/llama-3.3-70b-instruct-fp8-fast";
+ const r=await fetch("https://api.cloudflare.com/client/v4/accounts/"+encodeURIComponent(account)+"/ai/run/"+model,{method:"POST",headers:{"Authorization":"Bearer "+key,"Content-Type":"application/json"},body:JSON.stringify({messages:messages.map((m:any)=>({role:m.role,content:m.content}))}),signal:AbortSignal.timeout(23000)});
+ const quota=quotaFromHeaders(r.headers);if(!r.ok)throw new Error("Cloudflare Workers AI returned "+r.status);
+ const j=await r.json();const text=j?.result?.response||j?.result?.output_text||"";
+ if(typeof text!=="string"||!text.trim())throw new Error("Cloudflare returned an empty answer.");return {text:text.trim(),quota};
 }
 async function gemini(key: string, messages: any[]) {
   const contents = messages.filter(x => x.role !== "system").map(x => ({
@@ -193,7 +214,7 @@ async function gemini(key: string, messages: any[]) {
   const j = await r.json();
   const text = j?.candidates?.[0]?.content?.parts?.map((p: any) => p.text || "").join("");
   if (!text?.trim()) throw new Error("Gemini returned an empty answer.");
-  return text.trim();
+  return {text:text.trim(),quota:quotaFromHeaders(r.headers)};
 }
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors(req) });
@@ -217,9 +238,9 @@ Deno.serve(async (req: Request) => {
     const body = await req.json();
     const question = String(body?.message || "").trim().slice(0, 3000);
     if (!question) return reply(req, { error: "Enter a message first." }, 400);
-    const history = Array.isArray(body?.history) ? body.history.slice(-8).map((m: any) => ({
+    const history = Array.isArray(body?.history) ? body.history.slice(-40).map((m: any) => ({
       role: m?.role === "assistant" ? "assistant" : "user",
-      content: String(m?.content || "").slice(0, 3000),
+      content: String(m?.content || "").slice(0, 4000),
     })) : [];
 
     const snapshot = await fetchProjectContext(question, admin);
@@ -241,26 +262,47 @@ Deno.serve(async (req: Request) => {
       { role: "user", content: question },
     ];
 
-    const providers: Array<{ name: string; run: () => Promise<string> }> = [];
+    const providers: Array<{ name: string; run: () => Promise<{text:string;quota:any}> }> = [];
     const groq = Deno.env.get("GROQ_API_KEY") || "";
     const gkey = Deno.env.get("GEMINI_API_KEY") || "";
     const openrouter = Deno.env.get("OPENROUTER_API_KEY") || "";
     const samba = Deno.env.get("SAMBANOVA_API_KEY") || "";
+    const cohereKey = Deno.env.get("COHERE_API_KEY") || "";
+    const cloudflareKey = Deno.env.get("CLOUDFLARE_API_TOKEN") || "";
+    const cloudflareAccount = Deno.env.get("CLOUDFLARE_ACCOUNT_ID") || "";
+    const nvidiaKey = Deno.env.get("NVIDIA_API_KEY") || "";
+    const zaiKey = Deno.env.get("ZAI_API_KEY") || "";
     if (groq) providers.push({ name: "Groq", run: () => compatible("https://api.groq.com/openai/v1/chat/completions", groq, "openai/gpt-oss-20b", messages) });
     if (gkey) providers.push({ name: "Google Gemini", run: () => gemini(gkey, messages) });
     if (openrouter) providers.push({ name: "OpenRouter", run: () => compatible("https://openrouter.ai/api/v1/chat/completions", openrouter, "openrouter/free", messages) });
     if (samba) providers.push({ name: "SambaNova", run: () => compatible("https://api.sambanova.ai/v1/chat/completions", samba, "Meta-Llama-3.3-70B-Instruct", messages) });
-    if (!providers.length) return reply(req, { error: "No AI provider keys are configured. Add at least one provider key in Supabase Edge Function secrets." }, 503);
+    if (cohereKey) providers.push({ name: "Cohere", run: () => cohere(cohereKey,messages) });
+    if (cloudflareKey && cloudflareAccount) providers.push({ name: "Cloudflare Workers AI", run: () => cloudflare(cloudflareAccount,cloudflareKey,messages) });
+    if (nvidiaKey) providers.push({ name: "NVIDIA NIM", run: () => compatible("https://integrate.api.nvidia.com/v1/chat/completions", nvidiaKey, "openai/gpt-oss-120b", messages) });
+    if (zaiKey) providers.push({ name: "Z.AI", run: () => compatible("https://api.z.ai/api/paas/v4/chat/completions", zaiKey, "glm-4.5-flash", messages) });
+    if (!providers.length) return reply(req, { error: "No AI provider keys are configured. Add provider keys in Supabase Edge Function secrets." }, 503);
     const failures: string[] = [];
-    for (const provider of providers) {
+    const allProviderNames=["Groq","Google Gemini","OpenRouter","SambaNova","Cohere","Cloudflare Workers AI","NVIDIA NIM","Z.AI"];
+    const providerStatus:any[] = allProviderNames.map(name=>({name,state:providers.some(p=>p.name===name)?"ready":"off",note:providers.some(p=>p.name===name)?"Quota not exposed by provider response":"Add provider API key in Supabase secrets"}));
+    for (let i=0;i<providers.length;i++) {
+      const provider=providers[i];
       try {
-        const answer = await provider.run();
-        return reply(req, { ok: true, reply: answer, provider: provider.name, providers_available: providers.length, context_sources: snapshot.sources, context_warnings: snapshot.warnings });
+        const result = await provider.run();
+        const status=providerStatus.find(x=>x.name===provider.name)!;
+        status.state=(result.quota.remaining_requests!==null&&result.quota.remaining_requests<=5)||(result.quota.remaining_tokens!==null&&result.quota.remaining_tokens<=5000)?"low":"ready";
+        status.note="Last used successfully";
+        status.remaining_requests=result.quota.remaining_requests;
+        status.remaining_tokens=result.quota.remaining_tokens;
+        return reply(req, { ok: true, reply: result.text, provider: provider.name, providers_available: providers.length, context_sources: snapshot.sources, context_warnings: snapshot.warnings, provider_status: providerStatus });
       } catch (error) {
-        failures.push(provider.name + ": " + (error instanceof Error ? error.message : "unavailable"));
+        const reason=error instanceof Error?error.message:"unavailable";
+        const limited=/429|rate.?limit|quota|resource.exhausted|insufficient.quota/i.test(reason);
+        providerStatus.find(x=>x.name===provider.name)!.state=limited?"low":"off";
+        providerStatus.find(x=>x.name===provider.name)!.note=limited?"Rate limit or quota reached":"Unavailable; failover attempted";
+        failures.push(provider.name+": "+reason);
       }
     }
-    return reply(req, { error: "All configured AI providers are currently unavailable. " + failures.join("; "), providers_available: providers.length, context_sources: snapshot.sources }, 503);
+    return reply(req, { error: "All configured AI providers are currently unavailable. "+failures.join("; "), providers_available: providers.length, context_sources: snapshot.sources, provider_status: providerStatus }, 503);
   } catch (error) {
     return reply(req, { error: error instanceof Error ? error.message : "AI chat failed." }, 500);
   }
