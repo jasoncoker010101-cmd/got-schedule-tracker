@@ -3510,7 +3510,7 @@ function mount(host){
    c.root.position.x=startX*(1-walk);
    c.root.position.y=-1.05*(1-walk)+(walking?Math.abs(Math.sin(t*8))*0.045:0);
    // A small natural turn only; no spins, flips, or tumbling.
-   c.root.rotation.y=walking?.62*(1-walk):0;
+   c.root.rotation.y=walking ? 0.62*(1-walk) : 0;
    const stride=walking?Math.sin(t*8)*.48*(1-walk):0;
    c.legs[0].rotation.x=stride;c.legs[1].rotation.x=-stride;
    c.arms[-1].rotation.x=walking?-stride*.7:0;
