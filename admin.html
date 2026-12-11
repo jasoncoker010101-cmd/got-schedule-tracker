@@ -2093,7 +2093,7 @@ function renderPlaylistReviewQueue(){
    const titleInput=document.createElement("input");titleInput.type="search";titleInput.value=item.anime_title||"";titleInput.placeholder="Search the anime title";titleLabel.append(titleInput);
    const idLabel=document.createElement("label");idLabel.textContent="AniList ID (optional)";
    const idInput=document.createElement("input");idInput.type="number";idInput.min="1";idInput.step="1";idInput.placeholder="AniList ID";idInput.value=item.anilist_id||"";idLabel.append(idInput);
-   const searchButton=document.createElement("button");searchButton.type="button";searchButton.className="secondary";searchButton.textContent="Search anime catalogs";
+   const searchButton=document.createElement("button");searchButton.type="button";searchButton.className="secondary";searchButton.textContent="Search AniList";
    const matchSelect=document.createElement("select");matchSelect.hidden=true;matchSelect.setAttribute("aria-label","Choose the matching anime");
    const saveIdentity=document.createElement("button");saveIdentity.type="button";saveIdentity.textContent="Confirm anime match";
    const identityStatus=document.createElement("span");identityStatus.className="muted";identityStatus.setAttribute("role","status");
@@ -2101,7 +2101,7 @@ function renderPlaylistReviewQueue(){
    searchButton.addEventListener("click",async()=>{
     const searchTitle=titleInput.value.trim();
     if(searchTitle.length<2){identityStatus.textContent="Enter an anime title to search.";return;}
-    searchButton.disabled=true;searchButton.textContent="Searching…";identityStatus.textContent="Checking AniList candidates…";matchSelect.replaceChildren();choicesById.clear();matchSelect.hidden=true;
+    searchButton.disabled=true;searchButton.textContent="Searching…";identityStatus.textContent="Searching AniList candidates…";matchSelect.replaceChildren();choicesById.clear();matchSelect.hidden=true;
     try{
      const lookup=await resolveAniListTitle(searchTitle);
      const candidates=lookup.exact.length?lookup.exact:lookup.results;
@@ -2117,7 +2117,7 @@ function renderPlaylistReviewQueue(){
       identityStatus.textContent=lookup.exact.length===1?"One exact AniList title match found. Review it and confirm.":"Several candidates found. Choose the correct anime before saving.";
      }else identityStatus.textContent="No AniList candidates found. You can enter an AniList ID manually if you have verified it.";
     }catch(error){identityStatus.textContent="Anime search failed: "+(error?.message||String(error));}
-    finally{searchButton.disabled=false;searchButton.textContent="Search anime catalogs";}
+    finally{searchButton.disabled=false;searchButton.textContent="Search AniList";}
    });
    titleInput.addEventListener("input",()=>{matchSelect.value="";idInput.value="";});
    matchSelect.addEventListener("change",()=>{
