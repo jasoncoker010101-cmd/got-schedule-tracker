@@ -62,3 +62,9 @@
 /* Reaction links must remain genuinely interactive, including watched episodes. */
 button.episode-chip.youtube-link{cursor:pointer!important;pointer-events:auto!important;position:relative;z-index:1;}
 button.episode-chip.youtube-link:disabled{cursor:not-allowed!important;opacity:.65;}
+
+/* Shared page switcher: consistent unnumbered links on every route. */
+.got-site-shell .got-shell-links{flex-wrap:nowrap!important;overflow-x:auto!important;overflow-y:hidden!important;overscroll-behavior-x:contain;scrollbar-width:none!important}
+.got-site-shell .got-shell-links::-webkit-scrollbar{display:none!important}
+.got-site-shell .got-shell-links a{flex:0 0 auto!important;white-space:nowrap!important}
+.got-site-shell .got-shell-links a::before{content:none!important;display:none!important}
