@@ -1398,7 +1398,7 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{
 
 
 /* Custom real-time 3D G.O.T. mascot */
-.got-intro-mascot-3d{width:clamp(230px,42vw,390px);height:clamp(330px,58vw,520px);display:block;position:relative;z-index:1;filter:drop-shadow(0 20px 24px rgba(0,0,0,.42));transform-origin:50% 60%;animation:none}
+.got-intro-mascot-3d{width:clamp(230px,42vw,390px);height:clamp(330px,58vw,520px);display:block;position:relative;z-index:1;filter:drop-shadow(0 20px 24px rgba(0,0,0,.42));transform-origin:50% 60%;animation:none!important}
 .got-intro-mascot-3d canvas{display:block;width:100%;height:100%;outline:0}.mascot-fallback-image{width:100%;height:100%;object-fit:contain}
 .got-intro-mascot-3d::before{content:"";position:absolute;inset:8% 12%;background:url("got-mascot.svg") center 10%/contain no-repeat;opacity:.0;pointer-events:none}
 @media(prefers-reduced-motion:reduce){.got-intro-mascot-3d{animation:none;opacity:1;transform:none}}
@@ -3503,15 +3503,18 @@ function mount(host){
   const animate=now=>{
    if(!host.isConnected){ro.disconnect();renderer.dispose();return;}
    const t=reduced?8:(now-start)/1000;
-   // Walk in from the left, turn squarely to camera, then wave.
-   const walk=smooth(t/2.65);
-   c.root.position.x=-4.25+4.25*walk;
-   c.root.position.y=t<2.65?Math.abs(Math.sin(t*8))*0.045:0;
-   c.root.rotation.y=t<2.65?Math.PI/2*(1-walk):0;
-   const stride=t<2.65?Math.sin(t*8)*.48*(1-walk):0;
+   // Enter from the lower-left corner, walk diagonally to center, then face the visitor.
+   const walk=smooth(t/3.15);
+   const startX=-Math.min(3.25,Math.max(1.15,camera.aspect*2.15));
+   const walking=t<3.15;
+   c.root.position.x=startX*(1-walk);
+   c.root.position.y=-1.05*(1-walk)+(walking?Math.abs(Math.sin(t*8))*0.045:0);
+   // A small natural turn only; no spins, flips, or tumbling.
+   c.root.rotation.y=walking?.62*(1-walk):0;
+   const stride=walking?Math.sin(t*8)*.48*(1-walk):0;
    c.legs[0].rotation.x=stride;c.legs[1].rotation.x=-stride;
-   c.arms[-1].rotation.x=t<2.65?-stride*.7:0;
-   c.arms[1].rotation.x=t<2.65?stride*.7:0;
+   c.arms[-1].rotation.x=walking?-stride*.7:0;
+   c.arms[1].rotation.x=walking?stride*.7:0;
    c.head.rotation.y=t>2.65?Math.sin(t*1.8)*.045:0;
    const wave=Math.max(0,Math.min(1,(t-3.25)/.45));
    if(t>3.25){
@@ -3519,7 +3522,7 @@ function mount(host){
     c.arms[1].rotation.x=-.55+Math.sin((t-3.25)*8)*.16;
     c.arms[1].children[1].rotation.z=Math.sin((t-3.25)*8)*.45;
    }
-   c.root.scale.setScalar(t<2.65?1:1+Math.sin(Math.max(0,t-2.65)*2)*.008);
+   c.root.scale.setScalar(t<3.15?1:1+Math.sin(Math.max(0,t-3.15)*2)*.008);
    renderer.render(scene,camera);requestAnimationFrame(animate);
   };
   requestAnimationFrame(animate);
