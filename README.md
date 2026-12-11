@@ -76,3 +76,30 @@ flyer in place of a missing historical image.
 
 ## Notes
 This is an unofficial fan-made site and is intentionally focused on schedule tracking, community profiles, live stream awareness, and anime discovery.
+
+## G.O.T. Site Doctor
+
+The Site Doctor runs a browser-based check of the published website every six hours and can also be started manually from GitHub Actions. It records page failures, same-site failed requests, browser JavaScript errors, empty links, duplicate HTML IDs, and buttons without accessible names. Findings are deduplicated and stored in the private owner-only Site Doctor dashboard at `site-doctor.html`.
+
+### One-time secrets setup
+
+In GitHub repository Settings → Secrets and variables → Actions, add:
+
+- `SUPABASE_SERVICE_ROLE_KEY` — the project's service-role/secret key. Keep it as an Actions secret; never put it in website files.
+- `SITE_DOCTOR_INGEST_KEY` — a long random secret used only to authorize the AI triage request.
+
+In Supabase Edge Function Secrets, add:
+
+- `SITE_DOCTOR_INGEST_KEY` — the exact same value as the GitHub Actions secret.
+- `GROQ_API_KEY` — your Groq API key. It stays server-side and is never sent to visitors.
+
+The Supabase project URL is already configured in the workflow. If the GitHub secrets are not configured, the browser scan still runs and saves a downloadable workflow artifact, but it cannot persist findings to the dashboard or request AI triage.
+
+### Usage safeguards
+
+- AI triage is limited to 10 investigations per UTC day.
+- Each response is capped at 350 completion tokens, with a conservative 20,000-token daily budget.
+- Repeated findings are deduplicated and are not sent to AI again once a diagnosis is stored.
+- Rate-limit responses pause AI triage; the browser scan and issue logging are separate.
+- AI suggestions are advisory only. The Site Doctor does not edit or deploy production code.
+- Findings can be reviewed and marked open, investigating, fixed, or dismissed by an owner.
