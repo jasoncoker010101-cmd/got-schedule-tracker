@@ -319,8 +319,8 @@ async function submitChatMessage(question){
   const result=await sendAiChat(question);assistantRow.classList.remove("pending");const content=assistantRow.querySelector(".message-content");content.replaceChildren();renderChatText(content,result.reply);const meta=document.createElement("small");meta.className="message-meta";meta.textContent="Answered by "+result.provider;content.append(meta);renderProviderHealth(result.provider_status||[]);
   aiChatHistory.push({role:"user",content:question},{role:"assistant",content:result.reply});saveChatHistory();
  }catch(error){
-  assistantRow.querySelector("p").textContent="I couldn't complete that request: "+(error.message||String(error));
-  aiChatHistory.push({role:"user",content:question},{role:"assistant",content:assistantRow.querySelector("p").textContent});saveChatHistory();
+  assistantRow.classList.remove("pending");const content=assistantRow.querySelector(".message-content");content.replaceChildren();const errorText="I couldn't complete that request: "+(error.message||String(error));renderChatText(content,errorText);
+  aiChatHistory.push({role:"user",content:question},{role:"assistant",content:errorText});saveChatHistory();
  }finally{send.disabled=false;input.focus();scrollChat();}
 }
 $("aiChatForm").addEventListener("submit",event=>{event.preventDefault();submitChatMessage($("aiChatInput").value);});
