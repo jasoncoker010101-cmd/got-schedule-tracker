@@ -26,6 +26,8 @@ on:
 
 permissions:
   contents: write
+  pages: write
+  id-token: write
 
 concurrency:
   group: schedule-${{ github.ref }}
@@ -33,6 +35,8 @@ concurrency:
 
 jobs:
   update:
+    outputs:
+      changed: ${{ steps.commit_data.outputs.changed }}
     runs-on: ubuntu-latest
     timeout-minutes: 18
     steps:
@@ -81,16 +85,47 @@ jobs:
         if: ${{ github.ref == 'refs/heads/main' && inputs.dry_run != true }}
         run: python3 Script/check_patreon.py
       - name: Commit validated site data
+        id: commit_data
         if: ${{ github.ref == 'refs/heads/main' && inputs.dry_run != true }}
         run: |
           git config user.name "schedule-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -- schedule.json schedule/ shows.json patreon-state.json
-          if git diff --cached --quiet; then exit 0; fi
+          if git diff --cached --quiet; then echo "changed=false" >> "$GITHUB_OUTPUT"; exit 0; fi
           git commit -m "Update validated schedule data"
           for attempt in 1 2 3; do
             git pull --rebase origin main || exit 1
-            if git push origin HEAD:main; then exit 0; fi
+            if git push origin HEAD:main; then echo "changed=true" >> "$GITHUB_OUTPUT"; exit 0; fi
           done
           echo "::error::Could not publish schedule after three attempts"
           exit 1
+
+  publish:
+    needs: update
+    if: ${{ needs.update.outputs.changed == 'true' && github.ref == 'refs/heads/main' && inputs.dry_run != true }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Check out updated website and schedule
+        uses: actions/checkout@v4
+
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload updated static website
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: .
+
+      - name: Wait for Pages artifact registration
+        run: sleep 10
+
+      - name: Publish updated schedule and website
+        id: deployment
+        uses: actions/deploy-pages@v4
