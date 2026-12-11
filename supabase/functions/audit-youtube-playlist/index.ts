@@ -131,12 +131,12 @@ async function fetchIdentityJson(url: string, init: RequestInit = {}): Promise<a
 
 async function getAniListSeriesPartNumber(media: any): Promise<number | null> {
   if (media?.format !== "TV" || !Number.isInteger(Number(media?.id))) return null;
-  const query = \`query ($id: Int!) {
+  const query = `query ($id: Int!) {
     Media(id: $id, type: ANIME) {
       id format
       relations { edges { relationType node { id format } } }
     }
-  }\`;
+  }`;
   let current = media, partNumber = 1;
   const seen = new Set<number>([Number(media.id)]);
   for (let depth = 0; depth < 7; depth++) {
@@ -172,12 +172,12 @@ function cleanSelectedAnimeTitle(value: string): string {
 
 async function verifySelectedAnime(animeTitle: string, anilistId: number): Promise<SelectedAnimeVerification> {
   const identityQuery = cleanSelectedAnimeTitle(animeTitle) || animeTitle;
-  const anilistQuery = \`query ($id: Int!) {
+  const anilistQuery = `query ($id: Int!) {
     Media(id: $id, type: ANIME) {
       id title { english romaji native } synonyms format episodes
       relations { edges { relationType node { id format } } }
     }
-  }\`;
+  }`;
   const kitsuUrl = "https://kitsu.io/api/edge/anime?" +
     new URLSearchParams({ "filter[text]": identityQuery, "page[limit]": "12" }).toString();
   const malClientId = Deno.env.get("MAL_CLIENT_ID");
