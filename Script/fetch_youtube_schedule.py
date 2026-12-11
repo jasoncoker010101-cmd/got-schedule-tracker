@@ -160,6 +160,7 @@ def run(root=Path("."), html=None, now=None):
     if not candidates:
         print("No public weekly-schedule post with a flyer found; schedule retained.");return False
     post=max(candidates,key=lambda p:p["published"])
+    print("Inspecting latest public weekly schedule:",post["url"])
     discord=read_json(root/"schedule"/"message.json",{})
     try: discord_date=dt.datetime.fromisoformat(discord.get("posted","").replace("Z","+00:00"))
     except (ValueError,AttributeError): discord_date=None
@@ -175,9 +176,12 @@ def run(root=Path("."), html=None, now=None):
         failures=[]
         # YouTube exposes several thumbnail sizes for one post. Try each image
         # until a full-size, readable weekly flyer passes the existing checks.
-        for image_url in post["images"]:
+        debug_dir=Path(".schedule-debug");debug_dir.mkdir(exist_ok=True)
+        for image_index,image_url in enumerate(post["images"]):
             try:
-                candidate=decode_flyer(get(image_url,MAX_IMAGE))
+                raw_image=get(image_url,MAX_IMAGE)
+                (debug_dir/f"youtube-image-{image_index+1}.bin").write_bytes(raw_image)
+                candidate=decode_flyer(raw_image)
                 candidate_digest=hashlib.sha256(candidate).hexdigest()
                 with tempfile.TemporaryDirectory() as folder:
                     path=Path(folder)/"flyer.png";path.write_bytes(candidate)
