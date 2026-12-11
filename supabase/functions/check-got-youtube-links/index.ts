@@ -198,7 +198,7 @@ function inferAnimeTitleFromEpisodeVideo(title: string): string | null {
   if (!inferred && segmentIndex + 1 < segments.length) inferred = segments[segmentIndex + 1];
 
   inferred = inferred
-    .replace(/^(?:REACTION|FIRST TIME REACTION|ANIME REACTION)\s*[:|!-]*\s*/i, "")
+    .replace(/^(?:FIRST TIME REACTING TO|REACTING TO|FIRST TIME WATCHING|FIRST WATCH OF|WATCHING|FIRST WATCH|REACTION|FIRST TIME REACTION|ANIME REACTION)\s*[:|!-]*\s*/i, "")
     .replace(/[\s:|–—-]+$/g, "")
     .trim();
 
@@ -252,6 +252,7 @@ function cleanAnimeIdentityTitle(value: string): string {
   return value.split("|")[0]
     .replace(/\[[^\]]*(?:reaction|blind|first watch)[^\]]*\]/gi, " ")
     .replace(/\([^)]*(?:reaction|blind|first watch)[^)]*\)/gi, " ")
+    .replace(/\b(?:FIRST TIME REACTING TO|REACTING TO|FIRST TIME WATCHING|WATCHING|FIRST WATCH OF)\b/gi, " ")
     .replace(/\b(?:FIRST TIME|BLIND|ANIME)?\s*REACTION\b/gi, " ")
     .replace(/\bS\d{1,2}\s*E(?:P)?\.?\s*\d{1,3}(?:\s*(?:-|–|—|TO|THROUGH)\s*\d{1,3})?/gi, " ")
     .replace(/\b(?:EPISODES?|EPS?\.?|EP|E)\s*#?\s*\d{1,3}(?:\s*(?:-|–|—|TO|THROUGH|&|AND)\s*\d{1,3})?/gi, " ")
