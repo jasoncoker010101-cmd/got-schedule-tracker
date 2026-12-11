@@ -427,8 +427,8 @@ main{width:min(1180px,calc(100% - 42px));margin:36px auto 72px}
 .metric-label{color:#8edce0;font-size:9px;font-weight:900;letter-spacing:.16em}
 .metric-card strong{min-width:0;color:#f8f2e7;font:800 17px var(--display);overflow-wrap:anywhere}
 .metric-foot{color:#8497a2;font-size:10px}
-.profile-tabs{display:flex;gap:5px;padding:6px;border:1px solid rgba(142,220,224,.15);border-radius:5px 13px 5px 13px;background:#0a131c}
-.profile-tab{position:relative;display:flex;align-items:center;justify-content:center;gap:9px;flex:1;min-height:48px;padding:10px 14px;border:1px solid transparent;border-radius:4px 9px 4px 9px;background:transparent;color:#91a4ae;font-size:12px;font-weight:800;cursor:pointer;transition:.2s}
+.profile-tabs{display:flex;flex-wrap:wrap;gap:5px;padding:6px;border:1px solid rgba(142,220,224,.15);border-radius:5px 13px 5px 13px;background:#0a131c}
+.profile-tab{position:relative;display:flex;align-items:center;justify-content:center;gap:9px;flex:1 1 120px;min-height:48px;padding:10px 14px;border:1px solid transparent;border-radius:4px 9px 4px 9px;background:transparent;color:#91a4ae;font-size:12px;font-weight:800;cursor:pointer;transition:.2s}
 .profile-tab span{color:#8edce0;font-size:17px}
 .profile-tab:hover{background:rgba(142,220,224,.07);color:#f5f1e7}
 .profile-tab.active{border-color:rgba(242,189,85,.4);background:linear-gradient(120deg,rgba(242,189,85,.17),rgba(142,220,224,.06));color:#ffe0a0}
@@ -480,12 +480,39 @@ main{width:min(1180px,calc(100% - 42px));margin:36px auto 72px}
 .got-achievements-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-top:16px}
 .got-achievement{display:flex;align-items:center;gap:12px;padding:14px;border:1px solid rgba(142,220,224,.12);border-radius:10px;background:rgba(5,13,20,.42);opacity:.58}
 .got-achievement.unlocked{opacity:1;border-color:rgba(242,189,85,.42);background:rgba(242,189,85,.07)}
-.got-achievement-icon{display:grid;place-items:center;width:40px;height:40px;flex:0 0 auto;border-radius:10px;background:rgba(142,220,224,.1);color:#8edce0;font-size:21px}
-.got-achievement.unlocked .got-achievement-icon{background:rgba(242,189,85,.13);color:#f2bd55}
+.got-achievement-icon{display:block;width:64px;height:64px;flex:0 0 auto;border:1px solid rgba(142,220,224,.22);border-radius:10px;background-color:rgba(142,220,224,.1);background-image:url("https://opengameart.org/sites/default/files/awards.png");background-repeat:no-repeat;background-size:192px 64px;background-position:0 0;image-rendering:pixelated}
+.got-achievement-icon[data-sprite="1"]{background-position:-64px 0}
+.got-achievement-icon[data-sprite="2"]{background-position:-128px 0}
+.got-achievement:not(.unlocked) .got-achievement-icon{filter:grayscale(1);opacity:.48}
+.got-achievement.unlocked .got-achievement-icon{background-color:rgba(242,189,85,.13);border-color:rgba(242,189,85,.5);filter:none;opacity:1}
 .got-achievement div{display:grid;gap:3px;min-width:0}
 .got-achievement strong{color:#f5f1e7;font-size:13px}
 .got-achievement span,.got-achievement small{color:#98a5b3;font-size:11px}
 @media(max-width:680px){.identity-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.got-xp-module,.got-profile-section{padding:17px}}
+
+.got-leaderboard{margin-top:17px}
+.got-leaderboard-controls{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.got-leaderboard-filter{padding:9px 15px;border:1px solid rgba(142,220,224,.2);border-radius:8px;background:#0a131c;color:#aabac2;font-size:12px;font-weight:800;cursor:pointer}
+.got-leaderboard-filter.active{border-color:rgba(242,189,85,.6);background:rgba(242,189,85,.14);color:#ffe0a0}
+.got-leaderboard-hint{margin:0 0 12px;color:#8ea0aa;font-size:11px}
+.got-leaderboard-list{display:grid;gap:8px}
+.got-leaderboard-row{display:grid;grid-template-columns:42px 42px minmax(0,1fr) auto;align-items:center;gap:12px;min-width:0;padding:11px 13px;border:1px solid rgba(142,220,224,.13);border-radius:10px;background:rgba(5,13,20,.48)}
+.got-leaderboard-row.top-three{border-color:rgba(242,189,85,.24);background:linear-gradient(110deg,rgba(242,189,85,.08),rgba(5,13,20,.5))}
+.got-leaderboard-row.top-1{border-color:rgba(255,214,93,.58);background:linear-gradient(110deg,rgba(255,214,93,.14),rgba(5,13,20,.5))}
+.got-leaderboard-row.is-viewed-player{box-shadow:inset 3px 0 #8edce0}
+.got-leaderboard-rank{color:#8edce0;font:800 14px var(--display);text-align:center}
+.got-leaderboard-row.top-three .got-leaderboard-rank{color:#f2bd55}
+.got-leaderboard-avatar{display:grid;place-items:center;width:40px;height:40px;overflow:hidden;border:1px solid rgba(142,220,224,.25);border-radius:9px;background:#172733;color:#f2bd55;font-weight:900}
+.got-leaderboard-avatar img{width:100%;height:100%;object-fit:cover}
+.got-leaderboard-identity{display:grid;gap:3px;min-width:0}
+.got-leaderboard-identity strong{overflow:hidden;color:#f5f1e7;font-size:13px;text-overflow:ellipsis;white-space:nowrap}
+.got-leaderboard-identity small{color:#8ea0aa;font-size:10px;letter-spacing:.08em}
+.got-leaderboard-score{color:#ffe0a0;font:800 13px var(--display);white-space:nowrap}
+.got-leaderboard-empty{padding:24px 10px;border:1px dashed rgba(142,220,224,.2);border-radius:10px;color:#98a5b3;text-align:center}
+.got-badge-credit{margin:13px 0 0;color:#82939d;font-size:10px}
+.got-badge-credit a{color:#f2bd55;text-decoration:underline}
+@media(max-width:460px){.got-leaderboard-row{grid-template-columns:32px 38px minmax(0,1fr);gap:8px;padding:10px}.got-leaderboard-score{grid-column:3;justify-self:start;font-size:11px}.got-leaderboard-avatar{width:36px;height:36px}.got-achievement-icon{width:56px;height:56px;background-size:168px 56px}.got-achievement-icon[data-sprite="1"]{background-position:-56px 0}.got-achievement-icon[data-sprite="2"]{background-position:-112px 0}}
+
 </style>
 <style>
 .got-help-inline{display:flex;justify-content:center;align-items:center;gap:8px;flex-wrap:wrap;margin:14px auto 0;padding:12px 16px;border:1px solid rgba(239,189,50,.28);border-radius:11px;background:rgba(239,189,50,.055);color:#aab5bd;font:700 13px/1.5 system-ui,sans-serif;text-align:center}
@@ -553,6 +580,7 @@ main{width:min(1180px,calc(100% - 42px));margin:36px auto 72px}
         <button class="profile-tab active" type="button" role="tab" id="tab-overview" aria-controls="panel-overview" aria-selected="true" data-profile-tab="overview"><span>◫</span> Overview</button>
         <button class="profile-tab" type="button" role="tab" id="tab-activity" aria-controls="panel-activity" aria-selected="false" data-profile-tab="activity"><span>◷</span> Activity</button>
         <button class="profile-tab" type="button" role="tab" id="tab-favorites" aria-controls="panel-favorites" aria-selected="false" data-profile-tab="favorites"><span>♡</span> Favorites</button>
+        <button class="profile-tab" type="button" role="tab" id="tab-leaderboard" aria-controls="panel-leaderboard" aria-selected="false" data-profile-tab="leaderboard"><span>♜</span> Leaderboard</button>
         <button class="profile-tab" type="button" role="tab" id="tab-achievements" aria-controls="panel-achievements" aria-selected="false" data-profile-tab="achievements"><span>✧</span> Achievements</button>
       </nav>
       <section class="profile-panel active" id="panel-overview" role="tabpanel" aria-labelledby="tab-overview" data-profile-panel="overview">
@@ -575,8 +603,11 @@ main{width:min(1180px,calc(100% - 42px));margin:36px auto 72px}
       <section class="profile-panel" id="panel-favorites" role="tabpanel" aria-labelledby="tab-favorites" data-profile-panel="favorites" hidden>
         <div class="got-profile-section"><span class="module-kicker">PERSONAL COLLECTION</span><h2>Anime favorites</h2><div id="gotProfileFavorites" class="got-profile-list">Loading favorites…</div></div>
       </section>
+      <section class="profile-panel" id="panel-leaderboard" role="tabpanel" aria-labelledby="tab-leaderboard" data-profile-panel="leaderboard" hidden>
+        <div class="got-profile-section"><span class="module-kicker">G.O.T COMMUNITY</span><h2>XP leaderboard</h2><p class="got-profile-intro">Compete with players across G.O.T. Games. Weekly XP resets every Monday at 00:00 UTC.</p><div id="gotProfileLeaderboard" class="got-leaderboard">Loading the G.O.T. leaderboard…</div></div>
+      </section>
       <section class="profile-panel" id="panel-achievements" role="tabpanel" aria-labelledby="tab-achievements" data-profile-panel="achievements" hidden>
-        <div class="got-profile-section"><span class="module-kicker">MILESTONES</span><h2>Achievements & badges</h2><p class="got-profile-intro">Complete episodes to earn XP, level up, and unlock badges.</p><div id="gotProfileAchievements" class="got-achievements-grid">Loading achievements…</div></div>
+        <div class="got-profile-section"><span class="module-kicker">MILESTONES</span><h2>Achievements & badges</h2><p class="got-profile-intro">Complete episodes to earn XP, level up, and unlock badges.</p><div id="gotProfileAchievements" class="got-achievements-grid">Loading achievements…</div><p class="got-badge-credit">Pixel award sprites: <a href="https://opengameart.org/content/awards" target="_blank" rel="noopener noreferrer">Kutejnikov · OpenGameArt</a> · CC0</p></div>
       </section>
     </div>
   </div>
