@@ -207,7 +207,13 @@ function inferAnimeTitleFromEpisodeVideo(title: string): string | null {
   return inferred;
 }
 
-function matchKnownAnime(title: string, known: Array<{ anime_title: string; anilist_id: number }>) {
+type KnownAnimeMapping = {
+  anime_title: string;
+  anilist_id: number;
+  season_numbers: number[];
+};
+
+function matchKnownAnimeCandidates(title: string, known: KnownAnimeMapping[]) {
   const normalize = (value: string) => value.toLowerCase().normalize("NFKD")
     .replace(/[^a-z0-9]+/g, " ").trim().replace(/\s+/g, " ");
   const aliases: Record<string, string[]> = {
@@ -225,8 +231,25 @@ function matchKnownAnime(title: string, known: Array<{ anime_title: string; anil
     const matchingKeys = keys.map(normalize).filter((key) => (" " + normalizedTitle + " ").includes(" " + key + " "));
     return matchingKeys.length ? [{ ...anime, matchLength: Math.max(...matchingKeys.map((key) => key.length)) }] : [];
   });
-  matches.sort((a, b) => b.matchLength - a.matchLength);
-  return matches[0] ?? null;
+  if (!matches.length) return [];
+  const bestLength = Math.max(...matches.map((item) => item.matchLength));
+  return matches.filter((item) => item.matchLength === bestLength);
+}
+
+function matchKnownAnime(title: string, known: KnownAnimeMapping[]) {
+  return matchKnownAnimeCandidates(title, known)[0] ?? null;
+}
+
+function extractSeasonHint(title: string, description = ""): number | null {
+  for (const text of [title, description]) {
+    const explicit = text.match(/\bSEASON\s*(\d{1,2})\b|\bS(\d{1,2})(?=\s*E(?:P)?\.?\s*\d{1,3}|\s*(?:\b|[-|:]))/i);
+    const part = text.match(/\bPART\s*(\d{1,2}|[IVXLCDM]{1,8})\b/i);
+    const raw = explicit?.[1] ?? explicit?.[2] ?? part?.[1];
+    if (!raw) continue;
+    const number = /^\d+$/.test(raw) ? Number(raw) : romanToNumber(raw);
+    if (Number.isInteger(number) && number >= 1 && number <= 20) return number;
+  }
+  return null;
 }
 
 
@@ -385,7 +408,7 @@ function buildAnimeQueries(animeTitle: string, videoTitle: string): string[] {
     .filter((value) => value.length >= 3);
   return [...new Map(raw.map((value) => [normalizeAnimeName(value), value])).values()].slice(0, 2);
 }
-async function resolveAnimeIdentity(animeTitle: string, videoTitle = "", preferredAniListId: number | null = null): Promise<AnimeIdentity> {
+async function resolveAnimeIdentity(animeTitle: string, videoTitle = "", preferredAniListId: number | null = null, knownMappingAmbiguous = false): Promise<AnimeIdentity> {
   const queries = buildAnimeQueries(animeTitle, videoTitle);
   const cacheKey = normalizeAnimeName(animeTitle) + "|" + String(preferredAniListId ?? "");
   const cached = animeIdentityCache.get(cacheKey);
@@ -479,6 +502,12 @@ async function resolveAnimeIdentity(animeTitle: string, videoTitle = "", preferr
   if (preferredAniListId && resolvedId && resolvedId !== preferredAniListId) {
     status = "ambiguous"; confidence = 50;
     note = "The saved G.O.T. AniList ID conflicts with the title returned by AniList. Held for review.";
+  }
+
+  if (knownMappingAmbiguous) {
+    status = "ambiguous";
+    confidence = Math.min(confidence || 60, 60);
+    note = "Several G.O.T. AniList IDs share this display title and the available season mapping did not identify one unique entry. " + note;
   }
 
   const chosen = best?.media, edges = chosen?.relations?.edges ?? [];
@@ -684,19 +713,30 @@ Deno.serve(async (req: Request) => {
     const youtubeApiKey = Deno.env.get("YOUTUBE_API_KEY");
     const latestChannelCandidates: Candidate[] = [];
     const channelStateUpdates: Array<Record<string, unknown>> = [];
-    let knownAnime: Array<{ anime_title: string; anilist_id: number }> = [];
+    let knownAnime: KnownAnimeMapping[] = [];
     if (youtubeApiKey) {
       try {
         const knownResponse = await fetch(
-          `${url}/rest/v1/got_anime_episode_links?select=anime_title,anilist_id&anilist_id=not.is.null&limit=5000`,
+          `${url}/rest/v1/got_anime_episode_links?select=anime_title,anilist_id,season_number&anilist_id=not.is.null&limit=5000`,
           { headers: { apikey: serviceKey, Authorization: `Bearer ${serviceKey}` } },
         );
         if (!knownResponse.ok) throw new Error("Could not load known anime titles: " + await knownResponse.text());
         const knownRows = await knownResponse.json();
-        knownAnime = [...new Map((knownRows ?? []).map((row: any) => [
-          String(row.anilist_id) + ":" + String(row.anime_title),
-          { anime_title: String(row.anime_title), anilist_id: Number(row.anilist_id) },
-        ])).values()];
+        const knownMap = new Map<string, { anime_title: string; anilist_id: number; season_numbers: Set<number> }>();
+        for (const row of knownRows ?? []) {
+          const id = Number(row.anilist_id);
+          const title = String(row.anime_title ?? "");
+          if (!title || !Number.isInteger(id) || id < 1) continue;
+          const key = id + ":" + normalizeAnimeName(title);
+          if (!knownMap.has(key)) knownMap.set(key, { anime_title: title, anilist_id: id, season_numbers: new Set<number>() });
+          const season = Number(row.season_number);
+          if (Number.isInteger(season) && season > 0) knownMap.get(key)!.season_numbers.add(season);
+        }
+        knownAnime = [...knownMap.values()].map((entry) => ({
+          anime_title: entry.anime_title,
+          anilist_id: entry.anilist_id,
+          season_numbers: [...entry.season_numbers],
+        }));
         const channelStateResponse = await fetch(
           `${url}/rest/v1/got_youtube_channel_scan_state?select=channel_id,channel_name,next_page_token,scan_complete,pages_scanned,videos_scanned`,
           { headers: { apikey: serviceKey, Authorization: `Bearer ${serviceKey}` } },
@@ -775,15 +815,29 @@ Deno.serve(async (req: Request) => {
     }
 
     const identityByTitle = new Map<string, AnimeIdentity>();
-    const titleGroups = new Map<string, { title: string; videoTitle: string; preferredId: number | null }>();
+    const titleGroups = new Map<string, { title: string; videoTitle: string; preferredId: number | null; mappingAmbiguous: boolean }>();
     for (const item of combinedRawCandidates) {
       const key = normalizeAnimeName(item.anime_title);
       if (!key || titleGroups.has(key)) continue;
-      const known = matchKnownAnime(item.anime_title, knownAnime);
-      titleGroups.set(key, { title: item.anime_title, videoTitle: item.video_title, preferredId: known?.anilist_id ?? null });
+      const knownMatches = matchKnownAnimeCandidates(item.anime_title, knownAnime);
+      const uniqueKnownIds = [...new Set(knownMatches.map((entry) => entry.anilist_id))];
+      const seasonHint = extractSeasonHint(item.video_title, descriptions.get(item.youtube_video_id) ?? "");
+      const hintedIds = seasonHint === null ? [] : [...new Set(
+        knownMatches.filter((entry) => entry.season_numbers.includes(seasonHint)).map((entry) => entry.anilist_id)
+      )];
+      const preferredId = uniqueKnownIds.length === 1
+        ? uniqueKnownIds[0]
+        : hintedIds.length === 1 ? hintedIds[0] : null;
+      const mappingAmbiguous = uniqueKnownIds.length > 1 && preferredId === null;
+      titleGroups.set(key, {
+        title: item.anime_title,
+        videoTitle: item.video_title,
+        preferredId,
+        mappingAmbiguous,
+      });
     }
     const identityRows = await mapLimit([...titleGroups.entries()], 3, async ([key, entry]) => {
-      const result = await resolveAnimeIdentity(entry.title, entry.videoTitle, entry.preferredId);
+      const result = await resolveAnimeIdentity(entry.title, entry.videoTitle, entry.preferredId, entry.mappingAmbiguous);
       return [key, result] as const;
     });
     for (const [key, result] of identityRows) identityByTitle.set(key, result);
