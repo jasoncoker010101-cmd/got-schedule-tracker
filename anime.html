@@ -1397,6 +1397,17 @@ input,select,textarea{accent-color:var(--got-gold)}
 ::selection{background:rgba(242,189,85,.3);color:#fff}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 
+
+/* Personal progress and resume cards */
+.got-personal-continue{margin:0 0 12px}
+.got-progress-card{display:flex;align-items:center;gap:12px;width:100%;padding:10px 12px;border:1px solid var(--line,rgba(255,255,255,.12));border-radius:12px;background:var(--surface,#191916);color:inherit;text-align:left;margin:7px 0}
+.got-progress-card img{width:48px;height:66px;object-fit:cover;border-radius:7px;flex:0 0 auto}
+.got-progress-card div,.got-progress-card>span{display:grid;gap:4px;min-width:0}
+.got-progress-card strong{font-weight:800}
+.got-progress-card span,.got-progress-card small{color:var(--muted,#aaa);font-size:12px}
+.got-progress-action{color:var(--accent,#efbd32)!important;font-weight:800}
+.got-progress-resume{cursor:pointer;font:inherit}
+.got-progress-resume:hover{border-color:var(--accent,#efbd32)}
 </style>
 <style>
 .got-help-inline{display:flex;justify-content:center;align-items:center;gap:8px;flex-wrap:wrap;margin:14px auto 0;padding:12px 16px;border:1px solid rgba(239,189,50,.28);border-radius:11px;background:rgba(239,189,50,.055);color:#aab5bd;font:700 13px/1.5 system-ui,sans-serif;text-align:center}
@@ -1622,6 +1633,7 @@ input,select,textarea{accent-color:var(--got-gold)}
 
     <section class="continue-section" aria-label="Continue watching">
       <div class="continue-heading"><h2>Continue Watching</h2><span>Recently recorded episodes</span></div>
+      <div id="gotPersonalContinue" class="continue-list got-personal-continue"><p class="muted">Loading your personal watch progress…</p></div>
       <div id="continueWatching" class="continue-list"><p class="muted">Loading your recent watch history…</p></div>
     </section>
 
@@ -2937,7 +2949,16 @@ input,select,textarea{accent-color:var(--got-gold)}
               openReactionPlayer(
                 videoId,
                 videoTitle || `${titleFor(anime)} · Episode ${episode}`,
-                reactionLink.youtube_url
+                reactionLink.youtube_url,
+                {
+                  anilistId: anime.id,
+                  animeTitle: titleFor(anime),
+                  coverUrl: anime.coverImage?.large || null,
+                  seasonNumber: historySeason,
+                  episodeNumber: episode,
+                  episodeTitle: videoTitle || `${titleFor(anime)} · Episode ${episode}`,
+                  videoId
+                }
               );
             });
           } else {
@@ -4565,7 +4586,7 @@ input,select,textarea{accent-color:var(--got-gold)}
     }
   }
 
-  function openReactionPlayer(videoId, title, originalUrl) {
+  function openReactionPlayer(videoId, title, originalUrl, progressMeta = null) {
     if (!reactionPlayerModal || !reactionPlayerFrame || !/^[A-Za-z0-9_-]{11}$/.test(videoId)) {
       if (originalUrl) window.open(originalUrl, "_blank", "noopener,noreferrer");
       return;
@@ -4592,7 +4613,7 @@ input,select,textarea{accent-color:var(--got-gold)}
 
     if (typeof window.Plyr === "function") {
       try {
-        new window.Plyr(playerHost, {
+        const player = new window.Plyr(playerHost, {
           autoplay: true,
           muted: false,
           controls: ["play-large", "play", "progress", "current-time", "duration", "mute", "volume", "settings", "fullscreen"],
@@ -4603,6 +4624,7 @@ input,select,textarea{accent-color:var(--got-gold)}
             playsinline: 1
           }
         });
+        if (progressMeta && window.GOTProgress?.track) window.GOTProgress.track(player, { ...progressMeta, title });
       } catch (error) {
         console.error("Plyr initialization failed; using YouTube's embedded player:", error);
         playerHost.remove();
@@ -4614,6 +4636,8 @@ input,select,textarea{accent-color:var(--got-gold)}
     }
     reactionPlayerClose.focus();
   }
+
+  window.GOT_OPEN_REACTION_PLAYER = openReactionPlayer;
 
   function appendReactionIframe(videoId, title) {
     const iframe = document.createElement("iframe");
@@ -4715,6 +4739,7 @@ input,select,textarea{accent-color:var(--got-gold)}
   // cannot stop AniList search or watch-history display.
   initializeEpisodeLinks();
 </script>
+<script src="got-player-progress.js"></script>
 <script src="notifications.js"></script>
 
 </body>
