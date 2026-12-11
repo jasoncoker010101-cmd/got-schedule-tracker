@@ -2882,24 +2882,31 @@ input,select,textarea{accent-color:var(--got-gold)}
           const videoId = getYouTubeVideoId(reactionLink.youtube_url);
           const videoTitle = safeText(reactionLink.video_title);
           if (videoId) {
-            chip = document.createElement("button");
-            chip.type = "button";
+            // Keep a real YouTube link underneath the in-page player action.
+            // If an embedded player is blocked by a browser/webview, the link
+            // remains a functional fallback instead of being a dead button.
+            chip = document.createElement("a");
+            chip.href = reactionLink.youtube_url;
+            chip.target = "_blank";
+            chip.rel = "noopener noreferrer";
             chip.className = "episode-chip youtube-link";
             chip.title = videoTitle ? `Watch G.O.T's reaction: ${videoTitle}` : `Watch G.O.T's reaction for episode ${episode}`;
-            chip.setAttribute("aria-label", `Episode ${episode}. Play G.O.T's YouTube reaction on this page.`);
-            chip.setAttribute("aria-haspopup", "dialog");
-            // Store the reaction on the control and use delegated handling.
-            // This keeps taps working even when episode lists are re-rendered.
+            chip.setAttribute("aria-label", `Episode ${episode}. Play G.O.T's YouTube reaction.`);
             chip.dataset.videoId = videoId;
             chip.dataset.videoTitle = videoTitle || `${titleFor(anime)} · Episode ${episode}`;
             chip.dataset.videoUrl = reactionLink.youtube_url;
-            // Bind the tap directly to the rendered control. These chips are
-            // recreated whenever filters/history update, so each new control
-            // receives its own working player action.
             chip.addEventListener("click", event => {
-              event.preventDefault();
               event.stopPropagation();
-              openReactionPlayer(chip.dataset.videoId, chip.dataset.videoTitle, chip.dataset.videoUrl);
+              // Try the on-page player. If it cannot be initialized, allow the
+              // anchor's normal YouTube navigation to continue.
+              try {
+                if (reactionPlayerModal && reactionPlayerFrame) {
+                  event.preventDefault();
+                  openReactionPlayer(chip.dataset.videoId, chip.dataset.videoTitle, chip.dataset.videoUrl);
+                }
+              } catch (error) {
+                console.error("Could not open embedded reaction player:", error);
+              }
             });
           } else {
             chip = document.createElement("a");
