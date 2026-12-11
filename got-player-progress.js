@@ -54,53 +54,114 @@
       }
     } catch (error) { console.warn("Cloud favorite sync unavailable:", error.message); }
   }
+  const XP_MILESTONES = [
+    { key: "watch_5_minutes", seconds: 300, xp: 5 },
+    { key: "watch_20_minutes", seconds: 1200, xp: 15 }
+  ];
+  async function awardXP(userId, meta, key, milestone, xp) {
+    const { error } = await db.from("got_user_anime_xp_events").upsert({
+      user_id: userId, episode_key: key, milestone, xp,
+      anime_title: esc(meta.animeTitle).slice(0,250)
+    }, { onConflict: "user_id,episode_key,milestone", ignoreDuplicates: true });
+    if (error) throw error;
+    document.dispatchEvent(new CustomEvent("got-xp-awarded", { detail: { milestone, xp, animeTitle: meta.animeTitle } }));
+  }
   function track(player, meta) {
     if (!player || !meta?.anilistId || !meta?.episodeNumber) return;
-    let userId = null, previous = null, lastSaved = 0, saving = false;
+    let userId = null, previous = null, saving = false, awarding = false;
+    let verifiedSeconds = 0, lastMediaTime = null, lastWallTime = null, lastPersistedAt = 0;
     const key = episodeKey(meta);
-    const payload = async (completed) => {
+    const persist = async (ended = false) => {
       if (!userId || saving) return;
-      const current = Math.max(0, Math.floor(Number(player.currentTime) || 0));
-      const duration = Math.max(0, Math.floor(Number(player.duration) || 0));
-      if (!completed && current - lastSaved < 8) return;
       saving = true;
       try {
+        const current = Math.max(0, Math.floor(Number(player.currentTime) || 0));
+        const duration = Math.max(0, Math.floor(Number(player.duration) || 0));
+        const validCompletion = ended && duration > 0 && verifiedSeconds >= Math.ceil(duration * 0.9);
+        const wasCompleted = !!previous?.completed;
         const row = {
           user_id: userId, episode_key: key, anilist_id: Number(meta.anilistId),
           anime_title: esc(meta.animeTitle).slice(0,250), anime_cover_url: meta.coverUrl || null,
           season_number: meta.seasonNumber || null, episode_number: Number(meta.episodeNumber),
           episode_title: esc(meta.episodeTitle || meta.title).slice(0,250), video_id: meta.videoId || null,
-          current_time_seconds: completed ? (duration || current) : current,
-          duration_seconds: duration, completed: !!completed || !!previous?.completed, updated_at: new Date().toISOString()
+          current_time_seconds: current, duration_seconds: duration,
+          verified_watch_seconds: Math.max(verifiedSeconds, Number(previous?.verified_watch_seconds) || 0),
+          completed: wasCompleted || validCompletion,
+          completed_at: wasCompleted ? previous?.completed_at || new Date().toISOString() : validCompletion ? new Date().toISOString() : null,
+          updated_at: new Date().toISOString()
         };
         const { error } = await db.from(PROGRESS).upsert(row, { onConflict: "user_id,episode_key" });
         if (error) throw error;
-        lastSaved = current;
-        if (completed) document.dispatchEvent(new CustomEvent("got-episode-completed", { detail: row }));
-      } catch (error) { console.warn("Could not save watch progress:", error.message); }
+        previous = { ...previous, ...row };
+        lastPersistedAt = Date.now();
+        if (validCompletion && !wasCompleted) {
+          await awardXP(userId, meta, key, "episode_completed", 30);
+          document.dispatchEvent(new CustomEvent("got-episode-completed", { detail: row }));
+        }
+      } catch (error) { console.warn("Could not save verified watch progress:", error.message); }
       finally { saving = false; }
+    };
+    const awardReachedMilestones = async () => {
+      if (!userId || awarding) return;
+      awarding = true;
+      try {
+        for (const milestone of XP_MILESTONES) {
+          if (verifiedSeconds >= milestone.seconds) {
+            await awardXP(userId, meta, key, milestone.key, milestone.xp);
+          }
+        }
+      } catch (error) { console.warn("Could not award watch milestone:", error.message); }
+      finally { awarding = false; }
     };
     user().then(async current => {
       if (!current) return;
       userId = current.id;
-      const { data, error } = await db.from(PROGRESS).select("current_time_seconds,duration_seconds,completed")
+      const { data, error } = await db.from(PROGRESS)
+        .select("current_time_seconds,duration_seconds,completed,completed_at,verified_watch_seconds")
         .eq("user_id", userId).eq("episode_key", key).maybeSingle();
       if (error) throw error;
-      previous = data;
-      if (previous && !previous.completed && previous.current_time_seconds > 15) {
+      previous = data || {};
+      verifiedSeconds = Math.max(0, Number(previous.verified_watch_seconds) || 0);
+      if (previous.current_time_seconds > 15 && !previous.completed) {
         player.once("ready", () => {
           setTimeout(() => {
-            try { player.currentTime = Math.min(previous.current_time_seconds, Math.max(0, (player.duration || previous.duration_seconds) - 5)); }
-            catch (_) {}
+            try {
+              player.currentTime = Math.min(previous.current_time_seconds, Math.max(0, (player.duration || previous.duration_seconds) - 5));
+              lastMediaTime = null;
+              lastWallTime = null;
+            } catch (_) {}
           }, 700);
         });
       }
-      player.on("timeupdate", () => { if (player.playing) payload(false); });
-      player.on("ended", () => payload(true));
-      player.on("timeupdate", () => {
-        const duration = Number(player.duration) || 0;
-        if (duration > 0 && Number(player.currentTime) / duration >= .9) payload(true);
-      });
+      await awardReachedMilestones();
+      player.on("play", () => { lastMediaTime = null; lastWallTime = null; });
+      player.on("pause", () => { lastMediaTime = null; lastWallTime = null; persist(false); });
+      player.on("seeked", () => { lastMediaTime = null; lastWallTime = null; });
+      player.on("ratechange", () => { lastMediaTime = null; lastWallTime = null; });
+      player.on("ended", () => { persist(true); });
+      window.setInterval(async () => {
+        const now = Date.now();
+        const mediaTime = Number(player.currentTime);
+        const playing = !!player.playing;
+        if (!playing || document.visibilityState !== "visible" || !Number.isFinite(mediaTime) || Number(player.speed) > 1.25) {
+          lastMediaTime = null;
+          lastWallTime = null;
+          return;
+        }
+        if (lastMediaTime === null || lastWallTime === null) {
+          lastMediaTime = mediaTime;
+          lastWallTime = now;
+          return;
+        }
+        const wallDelta = (now - lastWallTime) / 1000;
+        const mediaDelta = mediaTime - lastMediaTime;
+        lastMediaTime = mediaTime;
+        lastWallTime = now;
+        if (wallDelta < 0.65 || wallDelta > 2.5 || mediaDelta < 0.35 || mediaDelta > wallDelta * 1.6 + 0.25) return;
+        verifiedSeconds += wallDelta;
+        await awardReachedMilestones();
+        if (now - lastPersistedAt >= 5000) await persist(false);
+      }, 1000);
     }).catch(error => console.warn("Progress tracking unavailable:", error.message));
   }
   function makeCard(row, actionLabel) {
@@ -136,16 +197,18 @@
     favoritesHost.textContent = "Loading favorites…";
     achievementsHost.textContent = "Loading achievements…";
     try {
-      const [progressResult, favoriteResult] = await Promise.all([
-        db.from(PROGRESS).select("anime_title,anime_cover_url,season_number,episode_number,episode_title,current_time_seconds,duration_seconds,completed,updated_at,video_id,anilist_id").eq("user_id", userId).order("updated_at", { ascending: false }).limit(1000),
-        db.from(FAVORITES).select("anilist_id,anime_title,cover_url,title_data,added_at").eq("user_id", userId).order("added_at", { ascending: false }).limit(200)
+      const [progressResult, favoriteResult, xpResult] = await Promise.all([
+        db.from(PROGRESS).select("anime_title,anime_cover_url,season_number,episode_number,episode_title,current_time_seconds,duration_seconds,verified_watch_seconds,completed,updated_at,video_id,anilist_id").eq("user_id", userId).order("updated_at", { ascending: false }).limit(1000),
+        db.from(FAVORITES).select("anilist_id,anime_title,cover_url,title_data,added_at").eq("user_id", userId).order("added_at", { ascending: false }).limit(200),
+        db.from("got_user_anime_xp_events").select("xp,milestone,episode_key").eq("user_id", userId).limit(5000)
       ]);
       if (progressResult.error) throw progressResult.error;
       if (favoriteResult.error) throw favoriteResult.error;
+      if (xpResult.error) throw xpResult.error;
       const rows = progressResult.data || [];
       const completed = rows.filter(row => row.completed);
       const animeCount = new Set(completed.map(row => row.anilist_id).filter(Boolean)).size;
-      const xp = completed.length * 10;
+      const xp = (xpResult.data || []).reduce((total, event) => total + Number(event.xp || 0), 0);
       const level = Math.floor(xp / 100) + 1;
       const xpIntoLevel = xp % 100;
       const set = (id, value) => { const el = document.getElementById(id); if (el) el.textContent = String(value); };
@@ -174,8 +237,13 @@
         favoritesHost.append(item);
       });
       achievementsHost.replaceChildren();
+      const events = xpResult.data || [];
+      const fiveMinuteEpisodes = new Set(events.filter(event => event.milestone === "watch_5_minutes").map(event => event.episode_key)).size;
+      const twentyMinuteEpisodes = new Set(events.filter(event => event.milestone === "watch_20_minutes").map(event => event.episode_key)).size;
       const achievements = [
-        ["First Steps","Complete your first episode",1,completed.length],
+        ["First Five","Watch 5 genuine minutes in an episode",1,fiveMinuteEpisodes],
+        ["Settled In","Watch 20 genuine minutes in an episode",1,twentyMinuteEpisodes],
+        ["First Finish","Complete an episode after watching at least 90%",1,completed.length],
         ["Binge Starter","Complete 10 episodes",10,completed.length],
         ["Anime Regular","Complete 25 episodes",25,completed.length],
         ["Dedicated Viewer","Complete 50 episodes",50,completed.length],
