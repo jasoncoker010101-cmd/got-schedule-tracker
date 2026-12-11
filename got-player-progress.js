@@ -26,6 +26,7 @@
       ? row.title_data
       : { id: row.anilist_id, title: { english: row.anime_title }, coverImage: { large: row.cover_url } };
     localStorage.setItem(LOCAL_FAVORITES, JSON.stringify(local));
+    window.dispatchEvent(new Event("got-favorites-synced"));
     for (const anime of Object.values(local)) {
       if (!anime?.id) continue;
       const { error: upsertError } = await db.from(FAVORITES).upsert({
