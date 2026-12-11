@@ -966,31 +966,77 @@ Deno.serve(async (req: Request) => {
     }
 
     const pendingCandidates = candidates.filter((item) => !autoHandledVideoIds.has(item.youtube_video_id));
+    let refreshedPending = 0;
     if (!dryRun && pendingCandidates.length) {
-      const response = await fetch(
-        `${url}/rest/v1/got_anime_pending_episode_links?on_conflict=youtube_video_id`,
-        {
-          method: "POST",
-          headers: {
-            apikey: serviceKey,
-            Authorization: `Bearer ${serviceKey}`,
-            "Content-Type": "application/json",
-            Prefer: "resolution=ignore-duplicates,return=representation",
-          },
-          body: JSON.stringify(pendingCandidates.map((item) => ({
-            ...(({ description, parent_text, source_channel, historical_channel_scan, identity_sources, identity_confidence, identity_note, ...row }) => row)(item),
-            ...(autoReviewNotes.has(item.youtube_video_id) ? {
-              status: "needs_checking",
-              confidence: 55,
-              review_note: autoReviewNotes.get(item.youtube_video_id),
-            } : {}),
-          }))),
-        },
+      const videoIds = pendingCandidates.map((item) => item.youtube_video_id);
+      const priorResponse = await fetch(
+        \`\${url}/rest/v1/got_anime_pending_episode_links?select=id,youtube_video_id,status&youtube_video_id=in.(\${videoIds.map(encodeURIComponent).join(",")})\`,
+        { headers: { apikey: serviceKey, Authorization: \`Bearer \${serviceKey}\` } },
       );
-      if (!response.ok) throw new Error(`Pending-links insert failed: ${await response.text()}`);
-      const rows = await response.json();
-      inserted = Array.isArray(rows) ? rows.length : 0;
-      duplicates = pendingCandidates.length - inserted;
+      if (!priorResponse.ok) throw new Error("Could not check existing review items: " + await priorResponse.text());
+      const priorRows = await priorResponse.json();
+      const priorByVideo = new Map((priorRows ?? []).map((row: any) => [String(row.youtube_video_id), row]));
+      const newRows: Array<Record<string, unknown>> = [];
+
+      for (const item of pendingCandidates) {
+        const { description, parent_text, source_channel, historical_channel_scan, identity_sources, identity_confidence, identity_note, ...baseRow } = item;
+        const record: Record<string, unknown> = {
+          ...baseRow,
+          ...(autoReviewNotes.has(item.youtube_video_id) ? {
+            status: "needs_checking",
+            confidence: 55,
+            review_note: autoReviewNotes.get(item.youtube_video_id),
+          } : {}),
+        };
+        const prior = priorByVideo.get(item.youtube_video_id) as any;
+        if (!prior) {
+          newRows.push(record);
+          continue;
+        }
+        // Re-run improved reasoning against active review rows, but never
+        // resurrect items already approved or explicitly ignored by the owner.
+        if (!["pending", "needs_checking"].includes(String(prior.status))) {
+          duplicates++;
+          continue;
+        }
+        const updateResponse = await fetch(
+          \`\${url}/rest/v1/got_anime_pending_episode_links?id=eq.\${encodeURIComponent(String(prior.id))}\`,
+          {
+            method: "PATCH",
+            headers: {
+              apikey: serviceKey,
+              Authorization: \`Bearer \${serviceKey}\`,
+              "Content-Type": "application/json",
+              Prefer: "return=minimal",
+            },
+            body: JSON.stringify(record),
+          },
+        );
+        if (!updateResponse.ok) {
+          throw new Error("Could not refresh review item " + prior.id + ": " + await updateResponse.text());
+        }
+        refreshedPending++;
+      }
+
+      if (newRows.length) {
+        const response = await fetch(
+          \`\${url}/rest/v1/got_anime_pending_episode_links?on_conflict=youtube_video_id\`,
+          {
+            method: "POST",
+            headers: {
+              apikey: serviceKey,
+              Authorization: \`Bearer \${serviceKey}\`,
+              "Content-Type": "application/json",
+              Prefer: "resolution=ignore-duplicates,return=representation",
+            },
+            body: JSON.stringify(newRows),
+          },
+        );
+        if (!response.ok) throw new Error("Pending-links insert failed: " + await response.text());
+        const rows = await response.json();
+        inserted = Array.isArray(rows) ? rows.length : 0;
+        duplicates += newRows.length - inserted;
+      }
     }
 
     if (!dryRun && channelStateUpdates.length) {
@@ -1027,6 +1073,7 @@ Deno.serve(async (req: Request) => {
       auto_added: autoAdded,
       auto_skipped_to_review: autoSkipped,
       inserted,
+      refreshed_pending: refreshedPending,
       duplicates,
       warnings: warnings.slice(0, 10),
       samples: candidates.slice(0, 12).map((item) => ({
