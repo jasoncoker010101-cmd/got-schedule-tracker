@@ -4,6 +4,7 @@
   const PROGRESS = "got_user_anime_progress";
   const FAVORITES = "got_user_anime_favorites";
   const LOCAL_FAVORITES = "gotAnimeFavoritesV1";
+  let leaderboardRange = "all";
   const esc = value => String(value ?? "");
   const episodeKey = meta => [meta.anilistId || 0, meta.seasonNumber || 0, meta.episodeNumber || 0].join(":");
   async function user() {
@@ -193,6 +194,7 @@
     return card;
   }
   async function renderProfile(userId) {
+    renderLeaderboard(userId).catch(error => console.warn("G.O.T leaderboard:", error.message));
     const activity = document.getElementById("gotProfileActivity");
     const favoritesHost = document.getElementById("gotProfileFavorites");
     const achievementsHost = document.getElementById("gotProfileAchievements");
@@ -204,7 +206,7 @@
       const [progressResult, favoriteResult, xpResult] = await Promise.all([
         db.from(PROGRESS).select("anime_title,anime_cover_url,season_number,episode_number,episode_title,current_time_seconds,duration_seconds,verified_watch_seconds,completed,updated_at,video_id,anilist_id").eq("user_id", userId).order("updated_at", { ascending: false }).limit(1000),
         db.from(FAVORITES).select("anilist_id,anime_title,cover_url,title_data,added_at").eq("user_id", userId).order("added_at", { ascending: false }).limit(200),
-        db.from("got_user_anime_xp_events").select("xp,milestone,episode_key").eq("user_id", userId).limit(5000)
+        db.from("got_public_xp_leaderboard").select("total_xp,weekly_xp,week_start,watch_5_count,watch_20_count").eq("user_id", userId).maybeSingle()
       ]);
       if (progressResult.error) throw progressResult.error;
       if (favoriteResult.error) throw favoriteResult.error;
@@ -212,7 +214,7 @@
       const rows = progressResult.data || [];
       const completed = rows.filter(row => row.completed);
       const animeCount = new Set(completed.map(row => row.anilist_id).filter(Boolean)).size;
-      const xp = (xpResult.data || []).reduce((total, event) => total + Number(event.xp || 0), 0);
+      const xp = Number(xpResult.data?.total_xp || 0);
       const level = Math.floor(xp / 100) + 1;
       const xpIntoLevel = xp % 100;
       const set = (id, value) => { const el = document.getElementById(id); if (el) el.textContent = String(value); };
@@ -241,24 +243,23 @@
         favoritesHost.append(item);
       });
       achievementsHost.replaceChildren();
-      const events = xpResult.data || [];
-      const fiveMinuteEpisodes = new Set(events.filter(event => event.milestone === "watch_5_minutes").map(event => event.episode_key)).size;
-      const twentyMinuteEpisodes = new Set(events.filter(event => event.milestone === "watch_20_minutes").map(event => event.episode_key)).size;
+      const fiveMinuteEpisodes = Number(xpResult.data?.watch_5_count || 0);
+      const twentyMinuteEpisodes = Number(xpResult.data?.watch_20_count || 0);
       const achievements = [
-        ["First Five","Watch 5 genuine minutes in an episode",1,fiveMinuteEpisodes],
-        ["Settled In","Watch 20 genuine minutes in an episode",1,twentyMinuteEpisodes],
-        ["First Finish","Complete an episode after watching at least 90%",1,completed.length],
-        ["Binge Starter","Complete 10 episodes",10,completed.length],
-        ["Anime Regular","Complete 25 episodes",25,completed.length],
-        ["Dedicated Viewer","Complete 50 episodes",50,completed.length],
-        ["Century Club","Complete 100 episodes",100,completed.length],
-        ["Explorer","Complete episodes from 1 anime",1,animeCount],
-        ["Variety Seeker","Complete episodes from 5 anime",5,animeCount],
-        ["Anime Adventurer","Complete episodes from 10 anime",10,animeCount]
+        ["First Five","Watch 5 genuine minutes in an episode",1,fiveMinuteEpisodes,0],
+        ["Settled In","Watch 20 genuine minutes in an episode",1,twentyMinuteEpisodes,1],
+        ["First Finish","Complete an episode after watching at least 90%",1,completed.length,2],
+        ["Binge Starter","Complete 10 episodes",10,completed.length,0],
+        ["Anime Regular","Complete 25 episodes",25,completed.length,1],
+        ["Dedicated Viewer","Complete 50 episodes",50,completed.length,2],
+        ["Century Club","Complete 100 episodes",100,completed.length,2],
+        ["Explorer","Complete episodes from 1 anime",1,animeCount,0],
+        ["Variety Seeker","Complete episodes from 5 anime",5,animeCount,1],
+        ["Anime Adventurer","Complete episodes from 10 anime",10,animeCount,2]
       ];
-      achievements.forEach(([name,desc,goal,value]) => {
+      achievements.forEach(([name,desc,goal,value,sprite]) => {
         const item = document.createElement("article"); item.className = "got-achievement" + (value >= goal ? " unlocked" : "");
-        const icon = document.createElement("span"); icon.className = "got-achievement-icon"; icon.textContent = value >= goal ? "✦" : "◇";
+        const icon = document.createElement("span"); icon.className = "got-achievement-icon"; icon.dataset.sprite = String(sprite); icon.setAttribute("aria-label", name + " badge"); icon.title = name;
         const copy = document.createElement("div"); const strong = document.createElement("strong"); strong.textContent = name;
         const small = document.createElement("span"); small.textContent = desc;
         const progress = document.createElement("small"); progress.textContent = Math.min(value,goal) + " / " + goal;
@@ -268,6 +269,67 @@
       [activity,favoritesHost,achievementsHost].forEach(host => host.textContent = "Player data is temporarily unavailable.");
       console.error("G.O.T profile data:", error);
     }
+  }
+  async function renderLeaderboard(profileUserId) {
+    const host = document.getElementById("gotProfileLeaderboard");
+    if (!host) return;
+    host.textContent = "Loading the G.O.T. leaderboard…";
+    const range = leaderboardRange;
+    const now = new Date();
+    const monday = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
+    monday.setUTCDate(monday.getUTCDate() - ((monday.getUTCDay() + 6) % 7));
+    const weekStart = monday.toISOString().slice(0, 10);
+    const scoreColumn = range === "week" ? "weekly_xp" : "total_xp";
+    let query = db.from("got_public_xp_leaderboard").select("user_id,total_xp,weekly_xp,week_start");
+    if (range === "week") query = query.eq("week_start", weekStart);
+    const { data, error } = await query.order(scoreColumn, { ascending: false }).order("user_id", { ascending: true }).limit(50);
+    if (error) throw error;
+    const rows = data || [];
+    const ids = rows.map(row => row.user_id);
+    let profiles = [];
+    if (ids.length) {
+      const result = await db.from("profiles").select("id,username,avatar_url").in("id", ids);
+      if (result.error) throw result.error;
+      profiles = result.data || [];
+    }
+    const profileMap = new Map(profiles.map(profile => [profile.id, profile]));
+    const controls = document.createElement("div"); controls.className = "got-leaderboard-controls";
+    [["all","All time"],["week","This week"]].forEach(([key,label]) => {
+      const button = document.createElement("button"); button.type = "button";
+      button.className = "got-leaderboard-filter" + (range === key ? " active" : "");
+      button.setAttribute("aria-pressed", String(range === key)); button.textContent = label;
+      button.addEventListener("click", () => {
+        if (leaderboardRange === key) return;
+        leaderboardRange = key;
+        renderLeaderboard(profileUserId).catch(err => { host.textContent = "Leaderboard is temporarily unavailable."; console.warn(err); });
+      });
+      controls.append(button);
+    });
+    const hint = document.createElement("p"); hint.className = "got-leaderboard-hint";
+    hint.textContent = range === "week" ? "Weekly XP · resets every Monday at 00:00 UTC" : "All-time XP · top 50 players";
+    const list = document.createElement("div"); list.className = "got-leaderboard-list";
+    if (!rows.length) {
+      const empty = document.createElement("p"); empty.className = "got-leaderboard-empty";
+      empty.textContent = range === "week" ? "No XP earned this week yet. Be the first on the board." : "No players have earned XP yet. Start watching to claim the first spot.";
+      list.append(empty);
+    }
+    rows.forEach((row, index) => {
+      const score = Number(row[scoreColumn] || 0);
+      const profile = profileMap.get(row.user_id);
+      const item = document.createElement("article");
+      item.className = "got-leaderboard-row" + (index < 3 ? " top-three top-" + (index + 1) : "") + (row.user_id === profileUserId ? " is-viewed-player" : "");
+      const rank = document.createElement("span"); rank.className = "got-leaderboard-rank"; rank.textContent = "#" + (index + 1);
+      const avatar = document.createElement("span"); avatar.className = "got-leaderboard-avatar";
+      if (profile?.avatar_url) { const img = document.createElement("img"); img.src = profile.avatar_url; img.alt = ""; img.loading = "lazy"; avatar.append(img); }
+      else avatar.textContent = (profile?.username || "G").slice(0,1).toUpperCase();
+      const identity = document.createElement("div"); identity.className = "got-leaderboard-identity";
+      const name = document.createElement("strong"); name.textContent = profile?.username || "G.O.T Player";
+      const level = document.createElement("small"); level.textContent = "LEVEL " + (Math.floor(score / 100) + 1);
+      identity.append(name, level);
+      const points = document.createElement("strong"); points.className = "got-leaderboard-score"; points.textContent = score.toLocaleString() + " XP";
+      item.append(rank, avatar, identity, points); list.append(item);
+    });
+    host.replaceChildren(controls, hint, list);
   }
   async function resumeFromQuery() {
     const key = new URLSearchParams(window.location.search).get("resume");
@@ -312,7 +374,7 @@
       });
     } catch (error) { host.textContent = "Could not load your personal watch list."; console.warn(error); }
   }
-  window.GOTProgress = { track, saveFavorite, syncFavorites, renderProfile, renderAnimeContinue };
+  window.GOTProgress = { track, saveFavorite, syncFavorites, renderProfile, renderAnimeContinue, renderLeaderboard };
   db?.auth?.onAuthStateChange(() => {
     setTimeout(() => {
       syncFavorites().then(renderAnimeContinue).catch(error => console.warn("G.O.T account sync:", error.message));
