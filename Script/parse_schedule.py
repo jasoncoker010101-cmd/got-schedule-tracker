@@ -110,10 +110,17 @@ def parse_image(path, posted):
         raise ValueError("The posting timestamp needs a timezone")
     im = Image.open(path).convert("RGB")
     s = im.width / 1152
-    square_layout = 900 <= im.width < 1000 and im.height >= im.width * 0.9
+    square_candidate = 900 <= im.width < 1000 and im.height >= im.width * 0.9
+    square_layout = False
     boxes = day_boxes(im, s)
     if len(boxes) != 7:
         raise ValueError(f"Expected 7 weekday boxes; detected {len(boxes)}")
+    if square_candidate:
+        first_y0, first_y1 = boxes[0]
+        first_cy = (first_y0 + first_y1) / 2
+        first_label = im.crop((int(24 * s), int(first_cy - 24 * s), int(106 * s), int(first_cy + 24 * s)))
+        first_label = first_label.convert("L").point(lambda value: 255 if value > 120 else 0)
+        square_layout = ocr(first_label, 7, "MONTUEWDHFRISA", 4).upper() != DAYS[0]
     top = boxes[0][0]
     header = im.crop((int(280 * s), int(top - 104 * s), int(875 * s), int(top - 24 * s)))
     header_text = ocr(header, 6)
