@@ -161,7 +161,7 @@
         const mediaDelta = mediaTime - lastMediaTime;
         lastMediaTime = mediaTime;
         lastWallTime = now;
-        if (wallDelta < 0.65 || wallDelta > 2.5 || mediaDelta < 0.35 || mediaDelta > wallDelta * 1.6 + 0.25) return;
+        if (wallDelta < 0.65 || wallDelta > 2.5 || mediaDelta < 0.35 || mediaDelta > wallDelta * 1.3 + 0.2) return;
         verifiedSeconds += wallDelta;
         await awardReachedMilestones();
         if (now - lastPersistedAt >= 5000) await persist(false);
