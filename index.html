@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <script>
 try {
-  if (!localStorage.getItem("gotWelcomeIntroSeenV1")) {
+  if (!localStorage.getItem("gotWelcomeIntroSeenV2")) {
     document.documentElement.classList.add("got-intro-pending");
-    localStorage.setItem("gotWelcomeIntroSeenV1", "1");
+    localStorage.setItem("gotWelcomeIntroSeenV2", "1");
   }
 } catch (e) {}
 </script>
@@ -3352,13 +3352,19 @@ liveStatus=function(ev,now,liveKeys){
   const intro = document.getElementById("gotWelcomeIntro");
   if (!intro || !document.documentElement.classList.contains("got-intro-pending")) return;
   const reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  window.setTimeout(() => {
+  let elapsed = false, mascotReady = false, leaving = false;
+  const finish = () => {
+    if (!elapsed || !mascotReady || leaving) return;
+    leaving = true;
     intro.classList.add("is-leaving");
     window.setTimeout(() => {
       intro.remove();
       document.documentElement.classList.remove("got-intro-pending");
     }, reduced ? 180 : 800);
-  }, reduced ? 1100 : 8200);
+  };
+  document.addEventListener("got-mascot-ready", () => { mascotReady = true; finish(); }, { once: true });
+  window.setTimeout(() => { elapsed = true; finish(); }, reduced ? 1100 : 8200);
+  window.setTimeout(() => { mascotReady = true; finish(); }, 14000);
 })();
 </script>
 <script src="notifications.js"></script>
@@ -3487,7 +3493,7 @@ function mount(host){
  const camera=new THREE.PerspectiveCamera(32,1,.1,60);camera.position.set(0,.25,9.2);camera.lookAt(0,-.1,0);
  let renderer;
  try{renderer=new THREE.WebGLRenderer({alpha:true,antialias:true,powerPreference:"low-power"});renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.18;host.replaceChildren(renderer.domElement);}
- catch(err){host.dataset.threeReady="";host.classList.add("mascot-3d-fallback");return;}
+ catch(err){host.dataset.threeReady="";host.classList.add("mascot-3d-fallback");const img=document.createElement("img");img.src="got-mascot.svg";img.alt="G.O.T. mascot fallback";img.className="mascot-fallback-image";host.replaceChildren(img);document.dispatchEvent(new Event("got-mascot-ready"));return;}
  scene.add(new THREE.HemisphereLight(0xeaf4ff,0x30253a,2.0));
  const key=new THREE.DirectionalLight(0xffe4c4,3.2);key.position.set(-3,5,7);scene.add(key);
  const rim=new THREE.PointLight(0x20dfff,18,14);rim.position.set(3,2,-3);scene.add(rim);
@@ -3500,7 +3506,7 @@ function mount(host){
  new GLTFLoader().load("https://gobkit.com/freebies/animal008/Chinchilla.glb",gltf=>{
   if(!host.isConnected){renderer.dispose();ro.disconnect();return;}
   const model=gltf.scene,bounds=new THREE.Box3().setFromObject(model),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());
-  const scale=2.65/Math.max(size.y,size.x,size.z,.001);model.scale.setScalar(scale);model.position.set(-center.x*scale,-1.55-bounds.min.y*scale,-center.z*scale);root.add(model);
+  const scale=2.65/Math.max(size.y,size.x,size.z,.001);model.scale.setScalar(scale);model.position.set(-center.x*scale,-1.55-bounds.min.y*scale,-center.z*scale);root.add(model);document.dispatchEvent(new Event("got-mascot-ready"));
   const mixer=new THREE.AnimationMixer(model),clips=gltf.animations||[],findClip=n=>clips.find(c=>c.name.toLowerCase()===n);
   const walk=findClip("walk"),idle=findClip("idle"),greet=findClip("attack");
   const walkAction=walk?mixer.clipAction(walk):null,idleAction=idle?mixer.clipAction(idle):null,greetAction=greet?mixer.clipAction(greet):null;
@@ -3516,7 +3522,7 @@ function mount(host){
    if(!greeted&&t>=3.2){greeted=true;if(walkAction&&idleAction){walkAction.fadeOut(.22);idleAction.reset().fadeIn(.25).play();}if(greetAction){if(idleAction)idleAction.fadeOut(.12);greetAction.reset();greetAction.setLoop(THREE.LoopOnce,1);greetAction.clampWhenFinished=true;greetAction.fadeIn(.16).play();}}
    mixer.update(clock.getDelta());renderer.render(scene,camera);requestAnimationFrame(animate);
   };requestAnimationFrame(animate);
- },undefined,err=>{console.warn("G.O.T. Chinchilla model could not load.",err);host.classList.add("mascot-3d-fallback");const img=document.createElement("img");img.src="got-mascot.svg";img.alt="G.O.T. mascot fallback";img.className="mascot-fallback-image";host.replaceChildren(img);});
+ },undefined,err=>{console.warn("G.O.T. Chinchilla model could not load.",err);host.classList.add("mascot-3d-fallback");const img=document.createElement("img");img.src="got-mascot.svg";img.alt="G.O.T. mascot fallback";img.className="mascot-fallback-image";host.replaceChildren(img);document.dispatchEvent(new Event("got-mascot-ready"));});
 }
 const scan=()=>document.querySelectorAll(".got-intro-mascot-3d").forEach(mount);
 new MutationObserver(scan).observe(document.documentElement,{childList:true,subtree:true});scan();
