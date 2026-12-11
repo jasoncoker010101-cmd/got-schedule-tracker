@@ -154,7 +154,8 @@ $("aiChatForm").addEventListener("submit",async event=>{
  catch(error){placeholder.querySelector("p").textContent="I couldn't reach any configured AI provider: "+(error.message||String(error));}
  finally{send.disabled=false;input.focus();}
 });
-\nfunction safeDate(value){if(!value)return "—";const d=new Date(value);return Number.isNaN(d.getTime())?"—":d.toLocaleString();}
+
+function safeDate(value){if(!value)return "—";const d=new Date(value);return Number.isNaN(d.getTime())?"—":d.toLocaleString();}
 function renderIssues(){
  const status=$("statusFilter").value, term=$("search").value.trim().toLowerCase();
  const list=allIssues.filter(x=>(status==="all"||x.status===status)&&(!term||[x.title,x.page_url,x.details,x.category,x.ai_summary].join(" ").toLowerCase().includes(term)));
