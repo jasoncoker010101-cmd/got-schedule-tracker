@@ -2923,16 +2923,12 @@ input,select,textarea{accent-color:var(--got-gold)}
             chip.dataset.videoId = videoId;
             chip.dataset.videoTitle = videoTitle || `${titleFor(anime)} · Episode ${episode}`;
             chip.dataset.videoUrl = reactionLink.youtube_url;
-            // Intercept the tap and open the saved reaction in G.O.T's
-            // own player. Keep href as a fallback for browsers that block embeds.
+            // Navigate directly to the saved YouTube watch page. This uses
+            // YouTube's native player and avoids iframe/embed restrictions in
+            // Android in-app browsers and privacy-focused webviews.
+            chip.href = reactionLink.youtube_url;
             chip.addEventListener("click", event => {
-              event.preventDefault();
               event.stopPropagation();
-              openReactionPlayer(
-                videoId,
-                chip.dataset.videoTitle,
-                chip.dataset.videoUrl
-              );
             });
           } else {
             chip = document.createElement("a");
