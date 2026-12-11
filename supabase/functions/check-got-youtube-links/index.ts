@@ -17,7 +17,7 @@ type Candidate = {
   youtube_url: string;
   video_title: string;
   anime_title: string;
-  anilist_id: null;
+  anilist_id: number | null;
   season_number: number | null;
   episode_start: number | null;
   episode_end: number | null;
@@ -78,6 +78,14 @@ function romanToNumber(value: string): number | null {
   return total >= 1 && total <= 20 ? total : null;
 }
 
+function romanToNumber(value: string): number | null {
+  const roman = value.toUpperCase();
+  if (!/^(?=.)M{0,3}(CM|CD|D?C{0,3})(XC|XL|L?X{0,3})(IX|IV|V?I{0,3})$/.test(roman)) return null;
+  const values: Record<string, number> = { I: 1, V: 5, X: 10, L: 50, C: 100, D: 500, M: 1000 };
+  let total = 0;
+  for (let i = 0; i < roman.length; i++) total += values[roman[i]] < (values[roman[i + 1]] ?? 0) ? -values[roman[i]] : values[roman[i]];
+  return total >= 1 && total <= 20 ? total : null;
+}
 function parseEpisode(title: string, animeTitle: string, description = "") {
   if (excludedContent(title)) return null;
   const titleText = title.toUpperCase(), descriptionText = description.toUpperCase();
@@ -104,20 +112,14 @@ function parseEpisode(title: string, animeTitle: string, description = "") {
   const episode = titleText.match(episodePattern) ?? descriptionText.match(episodePattern);
   const reverseEpisode = episode ? null : (titleText.match(reverseEpisodePattern) ?? descriptionText.match(reverseEpisodePattern));
   if (!episode && !reverseEpisode) return null;
-  const start = Number(episode?.[1] ?? reverseEpisode?.[1]);
-  const end = Number(episode?.[2] ?? reverseEpisode?.[2] ?? start);
+  const start = Number(episode?.[1] ?? reverseEpisode?.[1]), end = Number(episode?.[2] ?? reverseEpisode?.[2] ?? start);
   if (start < 1 || end < start || end - start > 20) return null;
-  if (episode?.[2] && /&|\bAND\b/i.test(episode[0]) && end !== start + 1) {
-    return { season: null, start: null, end: null, confident: false };
-  }
-  // "Part N" is a story-part/season label, never an episode number.
-  // Explicit "Season N" wins when both labels appear; Roman parts are supported.
+  if (episode?.[2] && /&|\bAND\b/i.test(episode[0]) && end !== start + 1) return { season: null, start: null, end: null, confident: false };
   const seasonPattern = /\bSEASON\s*(\d{1,2})\b|\bS(\d{1,2})\s*(?=\b|[-|])|\bPART\s*(\d{1,2}|[IVXLCDM]{1,8})\b/;
   const seasonMatch = titleText.match(seasonPattern) ?? descriptionText.match(seasonPattern);
   const raw = seasonMatch?.[1] ?? seasonMatch?.[2] ?? seasonMatch?.[3];
-  const season = raw ? (/^\d+$/.test(raw) ? Number(raw) : romanToNumber(raw)) : 1;
-  if (!season || season < 1 || season > 20) return { season: null, start, end, confident: false };
-  return { season, start, end, confident: true };
+  const season = raw ? (/^\d+$/.test(raw) ? Number(raw) : romanToNumber(raw)) : null;
+  return { season, start, end, confident: season !== null && season >= 1 && season <= 20 };
 }
 const YOUTUBE_CHANNELS = [
   { id: "UCEpGO4cx6j0PBc5LzkmtYdw", name: "G.O.T. Games" },
@@ -211,6 +213,234 @@ function matchKnownAnime(title: string, known: Array<{ anime_title: string; anil
   });
   matches.sort((a, b) => b.matchLength - a.matchLength);
   return matches[0] ?? null;
+}
+
+
+type AnimeIdentity = {
+  status: "matched" | "ambiguous" | "unresolved";
+  anilist_id: number | null;
+  title: string;
+  confidence: number;
+  sources: string[];
+  format: string | null;
+  episodes: number | null;
+  hasPrequel: boolean;
+  note: string;
+};
+const animeIdentityCache = new Map<string, { expiresAt: number; value: AnimeIdentity }>();
+
+function normalizeAnimeName(value: string): string {
+  return value.toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "")
+    .replace(/&/g, " and ").replace(/[^a-z0-9]+/g, " ").trim().replace(/\s+/g, " ");
+}
+function cleanAnimeIdentityTitle(value: string): string {
+  return value.split("|")[0]
+    .replace(/\[[^\]]*(?:reaction|blind|first watch)[^\]]*\]/gi, " ")
+    .replace(/\([^)]*(?:reaction|blind|first watch)[^)]*\)/gi, " ")
+    .replace(/\b(?:FIRST TIME|BLIND|ANIME)?\s*REACTION\b/gi, " ")
+    .replace(/\b(?:EPISODES?|EPS?\.?|EP|E)\s*#?\s*\d{1,3}(?:\s*(?:-|–|—|TO|THROUGH|&|AND)\s*\d{1,3})?/gi, " ")
+    .replace(/\b\d{1,2}\s*[X×]\s*\d{1,3}(?:\s*(?:-|–|—|TO|THROUGH)\s*\d{1,3})?/gi, " ")
+    .replace(/\b(?:SEASON|PART)\s*(?:\d{1,2}|[IVXLCDM]{1,8})\b/gi, " ")
+    .replace(/\b(?:FULL|COMPLETE)\s+(?:SERIES|REACTION)\b/gi, " ")
+    .replace(/[\s:|–—-]+$/g, "").replace(/\s+/g, " ").trim();
+}
+function getAniListNames(media: any): string[] {
+  const title = media?.title ?? {};
+  return [...new Set([title.english, title.romaji, title.native,
+    ...(Array.isArray(media?.synonyms) ? media.synonyms : [])]
+    .filter((value): value is string => typeof value === "string" && value.trim().length > 0))];
+}
+function getKitsuNames(item: any): string[] {
+  const attrs = item?.attributes ?? {};
+  const titleMap = attrs.titles && typeof attrs.titles === "object" ? Object.values(attrs.titles) : [];
+  const abbreviated = Array.isArray(attrs.abbreviatedTitles) ? attrs.abbreviatedTitles : [];
+  return [...new Set([attrs.canonicalTitle, ...titleMap, ...abbreviated]
+    .filter((value): value is string => typeof value === "string" && value.trim().length > 0))];
+}
+function getMalNames(item: any): string[] {
+  const alt = item?.alternative_titles ?? {};
+  return [...new Set([item?.title, alt?.en, alt?.ja, ...(Array.isArray(alt?.synonyms) ? alt.synonyms : [])]
+    .filter((value): value is string => typeof value === "string" && value.trim().length > 0))];
+}
+function animeTitleScore(query: string, names: string[]): number {
+  const q = normalizeAnimeName(query);
+  if (!q || q.length < 3) return 0;
+  const qTokens = new Set(q.split(" ").filter((token) => token.length > 1));
+  let best = 0;
+  for (const raw of names) {
+    const name = normalizeAnimeName(raw);
+    if (!name) continue;
+    if (name === q) { best = Math.max(best, 1); continue; }
+    if (name.startsWith(q + " ") || name.startsWith(q + ":") || name.startsWith(q + " the ")) { best = Math.max(best, 0.94); continue; }
+    if (q.startsWith(name + " ") || q.startsWith(name + ":")) { best = Math.max(best, 0.92); continue; }
+    const tokens = new Set(name.split(" ").filter((token) => token.length > 1));
+    const overlap = [...qTokens].filter((token) => tokens.has(token)).length;
+    const recall = overlap / Math.max(1, qTokens.size);
+    const precision = overlap / Math.max(1, tokens.size);
+    const dice = (2 * overlap) / Math.max(1, qTokens.size + tokens.size);
+    if (recall >= 0.8 && precision >= 0.65) best = Math.max(best, 0.82 + 0.14 * dice);
+  }
+  return best;
+}
+async function fetchAnimeJson(url: string, init: RequestInit = {}, timeoutMs = 8000): Promise<any> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const response = await fetch(url, { ...init, signal: controller.signal });
+    if (!response.ok) throw new Error("HTTP " + response.status);
+    return await response.json();
+  } finally { clearTimeout(timer); }
+}
+const ANILIST_IDENTITY_QUERY = \`query ($search: String!) {
+  Page(perPage: 12) {
+    media(search: $search, type: ANIME) {
+      id idMal title { english romaji native } synonyms format episodes seasonYear
+      relations { edges { relationType node { id format episodes title { english romaji } } } }
+    }
+  }
+}\`;
+const ANILIST_ID_QUERY = \`query ($id: Int!) {
+  Media(id: $id, type: ANIME) {
+    id idMal title { english romaji native } synonyms format episodes seasonYear
+    relations { edges { relationType node { id format episodes title { english romaji } } } }
+  }
+}\`;
+async function searchAniListAnime(query: string, preferredId: number | null): Promise<any[]> {
+  const body = preferredId
+    ? { query: ANILIST_ID_QUERY, variables: { id: preferredId } }
+    : { query: ANILIST_IDENTITY_QUERY, variables: { search: query } };
+  const payload = await fetchAnimeJson("https://graphql.anilist.co", {
+    method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" },
+    body: JSON.stringify(body),
+  });
+  if (payload?.errors?.length) throw new Error(String(payload.errors[0]?.message ?? "AniList query failed"));
+  const media = preferredId ? payload?.data?.Media : payload?.data?.Page?.media;
+  return Array.isArray(media) ? media : media ? [media] : [];
+}
+async function searchKitsuAnime(query: string): Promise<any[]> {
+  const params = new URLSearchParams({ "filter[text]": query, "page[limit]": "12" });
+  const payload = await fetchAnimeJson("https://kitsu.io/api/edge/anime?" + params.toString(), {
+    headers: { Accept: "application/vnd.api+json", "User-Agent": "GOTGamesAnimeResolver/1.0" },
+  });
+  return Array.isArray(payload?.data) ? payload.data : [];
+}
+async function searchOfficialMalAnime(query: string): Promise<any[]> {
+  const clientId = Deno.env.get("MAL_CLIENT_ID");
+  if (!clientId) return [];
+  const params = new URLSearchParams({ q: query, limit: "10",
+    fields: "id,title,alternative_titles,num_episodes,media_type,start_season" });
+  const payload = await fetchAnimeJson("https://api.myanimelist.net/v2/anime?" + params.toString(), {
+    headers: { "X-MAL-CLIENT-ID": clientId },
+  });
+  return Array.isArray(payload?.data) ? payload.data.map((row: any) => row.node ?? row) : [];
+}
+function buildAnimeQueries(animeTitle: string, videoTitle: string): string[] {
+  const raw = [cleanAnimeIdentityTitle(animeTitle), cleanAnimeIdentityTitle(videoTitle), animeTitle.trim()]
+    .filter((value) => value.length >= 3);
+  return [...new Map(raw.map((value) => [normalizeAnimeName(value), value])).values()].slice(0, 2);
+}
+async function resolveAnimeIdentity(animeTitle: string, videoTitle = "", preferredAniListId: number | null = null): Promise<AnimeIdentity> {
+  const queries = buildAnimeQueries(animeTitle, videoTitle);
+  const cacheKey = normalizeAnimeName(animeTitle) + "|" + String(preferredAniListId ?? "");
+  const cached = animeIdentityCache.get(cacheKey);
+  if (cached && cached.expiresAt > Date.now()) return cached.value;
+  const empty: AnimeIdentity = {
+    status: "unresolved", anilist_id: null, title: animeTitle, confidence: 0, sources: [],
+    format: null, episodes: null, hasPrequel: false, note: "No title could be confirmed from the anime catalogs.",
+  };
+  if (!queries.length) return empty;
+
+  const failures: string[] = [];
+  let aniCandidates: any[] = [], kitsuCandidates: any[] = [], malCandidates: any[] = [];
+  const results = await Promise.allSettled([
+    searchAniListAnime(queries[0], preferredAniListId),
+    searchKitsuAnime(queries[0]),
+    searchOfficialMalAnime(queries[0]),
+  ]);
+  if (results[0].status === "fulfilled") aniCandidates = results[0].value; else failures.push("AniList unavailable");
+  if (results[1].status === "fulfilled") kitsuCandidates = results[1].value; else failures.push("Kitsu unavailable");
+  if (results[2].status === "fulfilled") malCandidates = results[2].value; else failures.push("MyAnimeList unavailable");
+
+  const alternateKitsuTitle = kitsuCandidates[0] ? getKitsuNames(kitsuCandidates[0])[0] : "";
+  if (!preferredAniListId && queries[1] &&
+      (!aniCandidates.length || Math.max(0, ...aniCandidates.map((item) => animeTitleScore(queries[0], getAniListNames(item)))) < 0.88)) {
+    try { aniCandidates = [...aniCandidates, ...await searchAniListAnime(queries[1], null)]; }
+    catch { if (!failures.includes("AniList unavailable")) failures.push("AniList unavailable"); }
+  }
+  if (!preferredAniListId && alternateKitsuTitle &&
+      (!aniCandidates.length || Math.max(0, ...aniCandidates.map((item) => animeTitleScore(alternateKitsuTitle, getAniListNames(item)))) < 0.88)) {
+    try { aniCandidates = [...aniCandidates, ...await searchAniListAnime(alternateKitsuTitle, null)]; }
+    catch { if (!failures.includes("AniList unavailable")) failures.push("AniList unavailable"); }
+  }
+
+  const variants = [...queries, ...(alternateKitsuTitle ? [alternateKitsuTitle] : [])];
+  const uniqueAni = [...new Map(aniCandidates.filter((item) => Number.isInteger(Number(item?.id)))
+    .map((item) => [Number(item.id), item])).values()];
+  const aniScored = uniqueAni.map((media) => ({
+    media, names: getAniListNames(media),
+    score: Math.max(0, ...variants.map((query) => animeTitleScore(query, getAniListNames(media)))),
+  })).sort((a, b) => b.score - a.score);
+  if (preferredAniListId) {
+    const exactId = aniScored.find((item) => Number(item.media?.id) === preferredAniListId);
+    if (exactId) aniScored.splice(0, aniScored.length, exactId, ...aniScored.filter((item) => item !== exactId));
+  }
+  const best = aniScored[0], second = aniScored[1];
+  const score = best?.score ?? 0, uniqueBest = !second || score - second.score >= 0.07;
+  const identityNames = best?.names ?? [];
+  const kitsuBest = kitsuCandidates.map((item) => ({
+    score: Math.max(...identityNames.map((name) => animeTitleScore(name, getKitsuNames(item))),
+      ...variants.map((query) => animeTitleScore(query, getKitsuNames(item)))),
+  })).sort((a, b) => b.score - a.score)[0];
+  const malBest = malCandidates.map((item) => ({
+    score: Math.max(...identityNames.map((name) => animeTitleScore(name, getMalNames(item))),
+      ...variants.map((query) => animeTitleScore(query, getMalNames(item)))),
+  })).sort((a, b) => b.score - a.score)[0];
+
+  const sources: string[] = [];
+  if (best && score >= 0.88 && uniqueBest) sources.push("AniList");
+  if (kitsuBest && kitsuBest.score >= 0.90) sources.push("Kitsu");
+  if (malBest && malBest.score >= 0.90) sources.push("MyAnimeList");
+
+  const resolvedId = best && Number.isInteger(Number(best.media?.id)) ? Number(best.media.id) : null;
+  const preferredVerified = !!preferredAniListId && resolvedId === preferredAniListId;
+  const independent = sources.includes("Kitsu") || sources.includes("MyAnimeList");
+  let confidence = 0, status: AnimeIdentity["status"] = "unresolved";
+  let note = failures.length ? failures.join(" and ") + "; remaining sources did not confirm the title."
+    : "The available catalogs did not return a confident title match.";
+
+  if (best && score >= 0.88 && uniqueBest && resolvedId) {
+    confidence = score >= 0.99 ? (independent ? 99 : 94) : (independent ? 95 : 87);
+    status = confidence >= 90 ? "matched" : "unresolved";
+    note = "Matched " + (best.names[0] ?? animeTitle) + " using " + sources.join(" + ") +
+      " (title similarity " + Math.round(score * 100) + "%).";
+  } else if (preferredVerified) {
+    confidence = independent ? 99 : 94;
+    status = "matched";
+    note = "The selected AniList ID was confirmed" + (sources.length ? " by " + sources.join(" + ") : "") + ".";
+  } else if (best && score >= 0.82 && !uniqueBest) {
+    status = "ambiguous"; confidence = 60;
+    note = "Several similarly named anime entries matched; a stronger clue is needed.";
+  }
+  if (preferredAniListId && resolvedId && resolvedId !== preferredAniListId) {
+    status = "ambiguous"; confidence = 50;
+    note = "The saved G.O.T. AniList ID conflicts with the title returned by AniList. Held for review.";
+  }
+
+  const chosen = best?.media, edges = chosen?.relations?.edges ?? [];
+  const value: AnimeIdentity = {
+    status, anilist_id: status === "matched" ? (resolvedId ?? preferredAniListId) : null,
+    title: chosen?.title?.english || chosen?.title?.romaji || animeTitle,
+    confidence, sources: sources.length ? sources : (preferredVerified ? ["AniList"] : []),
+    format: typeof chosen?.format === "string" ? chosen.format : null,
+    episodes: Number.isInteger(Number(chosen?.episodes)) ? Number(chosen.episodes) : null,
+    hasPrequel: edges.some((edge: any) => edge?.relationType === "PREQUEL" && edge?.node?.id),
+    note,
+  };
+  animeIdentityCache.set(cacheKey, { expiresAt: Date.now() + 12 * 60 * 60 * 1000, value });
+  if (animeIdentityCache.size > 400) {
+    for (const [key, entry] of animeIdentityCache) if (entry.expiresAt <= Date.now()) animeIdentityCache.delete(key);
+  }
+  return value;
 }
 
 async function fetchVideoDescriptions(videoIds: string[], apiKey: string): Promise<Map<string, string>> {
@@ -484,23 +714,60 @@ Deno.serve(async (req: Request) => {
       warnings.push("YOUTUBE_API_KEY is not configured; only video titles can be checked.");
     }
 
+    const identityByTitle = new Map<string, AnimeIdentity>();
+    const titleGroups = new Map<string, { title: string; videoTitle: string; preferredId: number | null }>();
+    for (const item of combinedRawCandidates) {
+      const key = normalizeAnimeName(item.anime_title);
+      if (!key || titleGroups.has(key)) continue;
+      const known = matchKnownAnime(item.anime_title, knownAnime);
+      titleGroups.set(key, { title: item.anime_title, videoTitle: item.video_title, preferredId: known?.anilist_id ?? null });
+    }
+    const identityRows = await mapLimit([...titleGroups.entries()], 3, async ([key, entry]) => {
+      const result = await resolveAnimeIdentity(entry.title, entry.videoTitle, entry.preferredId);
+      return [key, result] as const;
+    });
+    for (const [key, result] of identityRows) identityByTitle.set(key, result);
+
     const allCandidates = combinedRawCandidates.flatMap((item) => {
       if (isOnePieceAnime(item.anime_title) || isOnePieceAnime(item.video_title)) return [];
       const description = descriptions.get(item.youtube_video_id) ?? "";
-      const parsed = parseEpisode(item.video_title, item.anime_title, description);
-      if (!parsed) return [];
-      const status: Candidate["status"] = parsed.confident && parsed.start !== null ? "pending" : "needs_checking";
+      const identity = identityByTitle.get(normalizeAnimeName(item.anime_title));
+      const identityConfirmed = identity?.status === "matched" && identity.confidence >= 90 && identity.anilist_id !== null;
+      const animeTitle = identityConfirmed ? identity.title : item.anime_title;
+      const parsed = parseEpisode(item.video_title, animeTitle, description);
+      if (!parsed && excludedContent(item.video_title)) return [];
+
+      const start = parsed?.start ?? null, end = parsed?.end ?? null;
+      let season = parsed?.season ?? null;
+      if (season === null && start !== null && end !== null && identityConfirmed &&
+          identity?.format === "TV" && identity.hasPrequel === false &&
+          identity.episodes !== null && end <= identity.episodes) season = 1;
+
+      const episodeKnown = start !== null && end !== null && end >= start;
+      const seasonKnown = Number.isInteger(season) && Number(season) > 0;
+      const status: Candidate["status"] = identityConfirmed && episodeKnown && seasonKnown ? "pending" : "needs_checking";
+      const confidence = status === "pending"
+        ? Math.min(99, Math.max(92, Number(identity?.confidence ?? 92)))
+        : Math.min(80, Math.max(10, Number(identity?.confidence ?? 0)));
+
+      let reviewNote: string | null = null;
+      if (!identityConfirmed) {
+        reviewNote = identity?.status === "ambiguous"
+          ? "Anime title is ambiguous across the available catalogs. " + identity.note
+          : "Anime identity could not be confirmed. " + (identity?.note ?? "No catalog result was available.");
+      } else if (!episodeKnown) {
+        reviewNote = "Anime identified as " + animeTitle + " using " + (identity?.sources.join(" + ") || "the G.O.T. catalogue") +
+          ", but no reliable episode number or range was found. Set the episode before publishing.";
+      } else if (!seasonKnown) {
+        reviewNote = "Anime identified as " + animeTitle + " using " + (identity?.sources.join(" + ") || "the G.O.T. catalogue") +
+          " and episode range " + start + (end !== start ? "–" + end : "") +
+          ", but the season could not be established. Add a season/part clue or review playlist context before publishing.";
+      }
       return [{
-        ...item,
-        description,
-        season_number: parsed.season,
-        episode_start: parsed.start,
-        episode_end: parsed.end,
-        status,
-        confidence: status === "pending" ? 95 : 55,
-        review_note: status === "needs_checking"
-          ? "Episode information was found, but the season or episode range needs owner verification."
-          : null,
+        ...item, anime_title: animeTitle,
+        anilist_id: identityConfirmed ? identity!.anilist_id : item.anilist_id,
+        description, season_number: season, episode_start: start, episode_end: end,
+        status, confidence, review_note: reviewNote,
       }];
     });
 
@@ -545,7 +812,8 @@ Deno.serve(async (req: Request) => {
       item.status === "pending" &&
       item.season_number !== null &&
       item.episode_start !== null &&
-      item.episode_end !== null
+      item.episode_end !== null &&
+      Number.isInteger(Number(item.anilist_id)) && Number(item.anilist_id) > 0
     );
 
     if (!dryRun && autoEligible.length) {
@@ -557,22 +825,16 @@ Deno.serve(async (req: Request) => {
       const existingLinks = await existingResponse.json();
 
       for (const item of autoEligible) {
-        const known = matchKnownAnime(item.anime_title, knownAnime);
-        if (!known || isOnePieceAnime(known.anime_title)) {
+        const anilistId = Number(item.anilist_id);
+        if (!Number.isInteger(anilistId) || anilistId < 1 || isOnePieceAnime(item.anime_title)) {
           autoSkipped++;
-          autoReviewNotes.set(item.youtube_video_id, "Anime identity is not confirmed against the catalogue; owner review required.");
+          autoReviewNotes.set(item.youtube_video_id, "Anime identity is not confirmed against AniList; owner review required.");
           continue;
         }
-
         const existingVideo = (existingLinks ?? []).find((row: any) => getVideoId(String(row.youtube_url ?? "")) === item.youtube_video_id);
-        if (existingVideo) {
-          autoHandledVideoIds.add(item.youtube_video_id);
-          continue;
-        }
-
+        if (existingVideo) { autoHandledVideoIds.add(item.youtube_video_id); continue; }
         const overlap = (existingLinks ?? []).some((row: any) =>
-          Number(row.anilist_id) === known.anilist_id &&
-          Number(row.season_number) === Number(item.season_number) &&
+          Number(row.anilist_id) === anilistId && Number(row.season_number) === Number(item.season_number) &&
           Number(row.episode_start) <= Number(item.episode_end) &&
           Number(row.episode_end ?? row.episode_start) >= Number(item.episode_start)
         );
@@ -581,28 +843,20 @@ Deno.serve(async (req: Request) => {
           autoReviewNotes.set(item.youtube_video_id, "This episode range already has a reaction link; owner review required before adding another video.");
           continue;
         }
-
         const insertResponse = await fetch(
-          `${url}/rest/v1/got_anime_episode_links`,
+          \`\${url}/rest/v1/got_anime_episode_links\`,
           {
             method: "POST",
             headers: {
-              apikey: serviceKey,
-              Authorization: `Bearer ${serviceKey}`,
-              "Content-Type": "application/json",
-              Prefer: "return=representation",
+              apikey: serviceKey, Authorization: \`Bearer \${serviceKey}\`,
+              "Content-Type": "application/json", Prefer: "return=representation",
             },
             body: JSON.stringify({
-              anime_title: known.anime_title,
-              anilist_id: known.anilist_id,
-              season_number: item.season_number,
-              episode_start: item.episode_start,
-              episode_end: item.episode_end,
-              youtube_url: item.youtube_url,
-              video_title: item.video_title,
-              uploaded_at: item.uploaded_at,
-              link_type: "youtube",
-              patreon_url: null,
+              anime_title: item.anime_title, anilist_id: anilistId,
+              season_number: item.season_number, episode_start: item.episode_start,
+              episode_end: item.episode_end, youtube_url: item.youtube_url,
+              video_title: item.video_title, uploaded_at: item.uploaded_at,
+              link_type: "youtube", patreon_url: null,
             }),
           },
         );
@@ -613,19 +867,15 @@ Deno.serve(async (req: Request) => {
         }
         const savedRows = await insertResponse.json();
         if (Array.isArray(savedRows) && savedRows.length) {
-          autoAdded++;
-          autoHandledVideoIds.add(item.youtube_video_id);
+          autoAdded++; autoHandledVideoIds.add(item.youtube_video_id);
           existingLinks.push({
-            id: savedRows[0].id,
-            anime_title: known.anime_title,
-            anilist_id: known.anilist_id,
-            season_number: item.season_number,
-            episode_start: item.episode_start,
-            episode_end: item.episode_end,
-            youtube_url: item.youtube_url,
+            id: savedRows[0].id, anime_title: item.anime_title, anilist_id: anilistId,
+            season_number: item.season_number, episode_start: item.episode_start,
+            episode_end: item.episode_end, youtube_url: item.youtube_url,
           });
         }
       }
+    }
     }
 
     // Mark previously queued copies as resolved when their exact video was
@@ -714,11 +964,14 @@ Deno.serve(async (req: Request) => {
       warnings: warnings.slice(0, 10),
       samples: candidates.slice(0, 12).map((item) => ({
         anime_title: item.anime_title,
+        anilist_id: item.anilist_id,
         video_title: item.video_title,
         episode_start: item.episode_start,
         episode_end: item.episode_end,
         season_number: item.season_number,
         status: item.status,
+        confidence: item.confidence,
+        review_note: item.review_note,
       })),
     });
   } catch (error) {
