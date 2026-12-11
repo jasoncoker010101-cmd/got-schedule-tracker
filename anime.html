@@ -2870,6 +2870,7 @@ input,select,textarea{accent-color:var(--got-gold)}
             chip.className = "episode-chip youtube-link";
             chip.title = videoTitle ? `Watch G.O.T's reaction: ${videoTitle}` : `Watch G.O.T's reaction for episode ${episode}`;
             chip.setAttribute("aria-label", `Episode ${episode}. Play G.O.T's YouTube reaction on this page.`);
+            chip.setAttribute("aria-haspopup", "dialog");
             chip.addEventListener("click", () => openReactionPlayer(
               videoId,
               videoTitle || `${titleFor(anime)} · Episode ${episode}`,
@@ -4516,7 +4517,7 @@ input,select,textarea{accent-color:var(--got-gold)}
     iframe.referrerPolicy = "strict-origin-when-cross-origin";
     iframe.allow = "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share";
     iframe.allowFullscreen = true;
-    iframe.setAttribute("sandbox", "allow-scripts allow-same-origin allow-presentation");
+    // Do not sandbox YouTube: its player needs its normal iframe permissions to start playback.
     reactionPlayerFrame.append(iframe);
 
     reactionPlayerModal.hidden = false;
