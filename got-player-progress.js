@@ -68,11 +68,12 @@
   }
   function track(player, meta) {
     if (!player || !meta?.anilistId || !meta?.episodeNumber) return;
-    let userId = null, previous = null, saving = false, awarding = false;
+    let userId = null, previous = null, saving = false, awarding = false, pendingEnded = false;
     let verifiedSeconds = 0, lastMediaTime = null, lastWallTime = null, lastPersistedAt = 0;
     const key = episodeKey(meta);
     const persist = async (ended = false) => {
-      if (!userId || saving) return;
+      if (!userId) return;
+      if (saving) { if (ended) pendingEnded = true; return; }
       saving = true;
       try {
         const current = Math.max(0, Math.floor(Number(player.currentTime) || 0));
@@ -99,7 +100,10 @@
           document.dispatchEvent(new CustomEvent("got-episode-completed", { detail: row }));
         }
       } catch (error) { console.warn("Could not save verified watch progress:", error.message); }
-      finally { saving = false; }
+      finally {
+        saving = false;
+        if (pendingEnded) { pendingEnded = false; persist(true); }
+      }
     };
     const awardReachedMilestones = async () => {
       if (!userId || awarding) return;
