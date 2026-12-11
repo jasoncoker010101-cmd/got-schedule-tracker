@@ -2,5 +2,6 @@
   "id": "Ugkx9_qN2QLHtrzjAJyqgr_VDd4Tv8h9aIa-",
   "url": "https://www.youtube.com/post/Ugkx9_qN2QLHtrzjAJyqgr_VDd4Tv8h9aIa-",
   "sha256": "bcf93003a9be26f6c4c28eb124159f1574b602a8b955c3f12927ede6748d10fe",
-  "status": "published"
+  "status": "published",
+  "parser_version": 2
 }
