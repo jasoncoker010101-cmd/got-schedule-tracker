@@ -4480,7 +4480,7 @@ input,select,textarea{accent-color:var(--got-gold)}
     if (typeof value !== "string" || !value.trim()) return null;
     try {
       const url = new URL(value);
-      const host = url.hostname.toLowerCase().replace(/^www\\./, "");
+      const host = url.hostname.toLowerCase().replace(/^www\./, "");
       let videoId = null;
 
       if (host === "youtu.be") {
