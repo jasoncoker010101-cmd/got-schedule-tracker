@@ -106,6 +106,18 @@ function parseEpisode(title: string, animeTitle: string, description = "") {
   const partSingle = titleText.match(partSinglePattern) ?? descriptionText.match(partSinglePattern);
   if (partSingle) return { season: Number(partSingle[1]), start: Number(partSingle[2]), end: Number(partSingle[2]), confident: true };
 
+  const compactSeasonEpisodePattern = /\bS(\d{1,2})\s*E(?:P)?\.?\s*(\d{1,3})(?:\s*(?:-|–|—|TO|THROUGH)\s*(?:E(?:P)?\.?\s*)?(\d{1,3}))?\b/i;
+  const compactSeasonEpisode = titleText.match(compactSeasonEpisodePattern) ?? descriptionText.match(compactSeasonEpisodePattern);
+  if (compactSeasonEpisode) {
+    const season = Number(compactSeasonEpisode[1]);
+    const start = Number(compactSeasonEpisode[2]);
+    const end = Number(compactSeasonEpisode[3] ?? compactSeasonEpisode[2]);
+    if (season >= 1 && season <= 20 && start >= 1 && end >= start && end - start <= 20) {
+      return { season, start, end, confident: true };
+    }
+    return { season: null, start: null, end: null, confident: false };
+  }
+
   const episodePattern = /\b(?:EPISODES?|EPS?\.?|E)\s*#?\s*(\d{1,3})(?:\s*(?:-|–|—|TO|THROUGH|&|AND)\s*(?:(?:EPISODES?|EPS?\.?)\s*)?#?\s*(\d{1,3}))?\b/i;
   const reverseEpisodePattern = /\b(\d{1,3})\s*(?:-|–|—|TO|THROUGH)\s*(\d{1,3})\s*(?:EPISODES?|EPS?\.?)\b/i;
   const episode = titleText.match(episodePattern) ?? descriptionText.match(episodePattern);
