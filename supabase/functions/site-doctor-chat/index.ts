@@ -282,7 +282,8 @@ Deno.serve(async (req: Request) => {
     if (zaiKey) providers.push({ name: "Z.AI", run: () => compatible("https://api.z.ai/api/paas/v4/chat/completions", zaiKey, "glm-4.5-flash", messages) });
     if (!providers.length) return reply(req, { error: "No AI provider keys are configured. Add provider keys in Supabase Edge Function secrets." }, 503);
     const failures: string[] = [];
-    const providerStatus:any[] = providers.map(p=>({name:p.name,state:"ready",note:"Quota not exposed by provider response"}));
+    const allProviderNames=["Groq","Google Gemini","OpenRouter","SambaNova","Cohere","Cloudflare Workers AI","NVIDIA NIM","Z.AI"];
+    const providerStatus:any[] = allProviderNames.map(name=>({name,state:providers.some(p=>p.name===name)?"ready":"off",note:providers.some(p=>p.name===name)?"Quota not exposed by provider response":"Add provider API key in Supabase secrets"}));
     for (let i=0;i<providers.length;i++) {
       const provider=providers[i];
       try {
