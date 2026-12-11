@@ -2907,17 +2907,7 @@ input,select,textarea{accent-color:var(--got-gold)}
             chip.dataset.videoId = videoId;
             chip.dataset.videoTitle = videoTitle || `${titleFor(anime)} · Episode ${episode}`;
             chip.dataset.videoUrl = reactionLink.youtube_url;
-            // Open the in-page player directly from the trusted tap. This
-            // avoids relying on external-navigation handling in mobile webviews.
-            // The real YouTube URL remains on the anchor as a fallback.
-            chip.addEventListener("click", event => {
-              event.preventDefault();
-              openReactionPlayer(
-                videoId,
-                chip.dataset.videoTitle,
-                reactionLink.youtube_url
-              );
-            });
+            // Keep this as a native anchor. Mobile browsers can handle it directly.
           } else {
             chip = document.createElement("a");
             chip.href = reactionLink.youtube_url;
@@ -2940,29 +2930,24 @@ input,select,textarea{accent-color:var(--got-gold)}
           chip.textContent = `EP ${episode}`;
           if (isWatched) chip.classList.add("watched");
         } else {
-          chip = document.createElement("span");
-          chip.className = isWatched
-            ? "episode-chip"
-            : "episode-chip unwatched";
-          chip.title = isWatched
-            ? `Episode ${episode} recorded in G.O.T's watch history`
-            : `Episode ${episode} not recorded as watched`;
+          // Never render a dead episode chip. If no exact saved G.O.T URL
+          // exists, make the chip a real YouTube search link for that episode.
+          chip = document.createElement("a");
+          const searchTerms = [
+            "GOT Games",
+            titleFor(anime),
+            reactionSeasonKey === "overall" ? "" : `Season ${reactionSeasonKey}`,
+            `Episode ${episode + reactionEpisodeOffset}`,
+            "reaction"
+          ].filter(Boolean).join(" ");
+          chip.href = "https://www.youtube.com/results?search_query=" +
+            encodeURIComponent(searchTerms);
+          chip.target = "_blank";
+          chip.rel = "noopener noreferrer";
+          chip.className = "episode-chip unwatched-reaction";
+          chip.title = "No direct saved link for this episode. Search YouTube for the G.O.T Games reaction.";
+          chip.setAttribute("aria-label", `Episode ${episode}. Search YouTube for the G.O.T Games reaction.`);
           chip.textContent = `EP ${episode}`;
-
-          const isMhaSeasonThreeEpisodeTwenty =
-            String(reactionSeasonKey) === "3" &&
-            episode + reactionEpisodeOffset === 20 &&
-            getAnimeAliases(anime).includes(normalizeTitle("My Hero Academia"));
-
-          if (isMhaSeasonThreeEpisodeTwenty) {
-            chip.classList.add("missing-reaction");
-            chip.title = "No G.O.T Games reaction for this episode has been found.";
-            chip.setAttribute("aria-label", "Episode 20. No reaction found.");
-            const label = document.createElement("small");
-            label.className = "missing-reaction-label";
-            label.textContent = "NO REACTION FOUND";
-            chip.append(label);
-          }
         }
 
         chips.append(chip);
