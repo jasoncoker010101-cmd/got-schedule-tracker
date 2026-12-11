@@ -83,6 +83,7 @@ async function callAccess(action, token, extra={}){
 }
 function resetVerification(){
  passwordSessionToken=null;verificationEmailAddress="";
+ if(grantExpiryTimer){clearTimeout(grantExpiryTimer);grantExpiryTimer=null;}
  sessionStorage.removeItem("siteDoctorPasswordSession");sessionStorage.removeItem("siteDoctorVerificationEmail");
  $("emailVerification").hidden=true;$("login").hidden=false;$("dashboard").hidden=true;
  $("verificationCode").value="";verificationMessage("");
