@@ -175,7 +175,7 @@ async function fetchChannelBatch(channel: { id: string; name: string }, apiKey: 
 
 function inferAnimeTitleFromEpisodeVideo(title: string): string | null {
   const segments = title.split("|").map((part) => part.trim()).filter(Boolean);
-  const episodeMarker = /\b(?:EPISODES?|EPS?\.?|E)\s*#?\s*\d{1,3}\b/i;
+  const episodeMarker = /\b(?:EPISODES?|EPS?\.?|E)\s*#?\s*\d{1,3}\b|\b(?:PART|SEASON)\s*(?:\d{1,2}|[IVXLCDM]{1,8})\b|\b\d{1,2}\s*[X×]\s*\d{1,3}\b|\b(?:BLIND|FIRST TIME|ANIME)?\s*REACTION\b/i;
   const segmentIndex = segments.findIndex((part) => episodeMarker.test(part));
   if (segmentIndex < 0) return null;
 
@@ -230,6 +230,7 @@ type AnimeIdentity = {
   sources: string[];
   format: string | null;
   episodes: number | null;
+  seriesPartNumber: number | null;
   hasPrequel: boolean;
   note: string;
 };
@@ -324,6 +325,34 @@ async function searchAniListAnime(query: string, preferredId: number | null): Pr
   const media = preferredId ? payload?.data?.Media : payload?.data?.Page?.media;
   return Array.isArray(media) ? media : media ? [media] : [];
 }
+
+async function getAniListSeriesPartNumber(media: any): Promise<number | null> {
+  if (media?.format !== "TV" || !Number.isInteger(Number(media?.id))) return null;
+  let current = media;
+  let partNumber = 1;
+  const seen = new Set<number>([Number(media.id)]);
+  for (let depth = 0; depth < 7; depth++) {
+    const prequels = (current?.relations?.edges ?? []).filter((edge: any) =>
+      edge?.relationType === "PREQUEL" &&
+      Number.isInteger(Number(edge?.node?.id)) &&
+      edge?.node?.format === "TV"
+    );
+    if (!prequels.length) return partNumber;
+    // Multiple TV prequels do not give a reliable linear season/part number.
+    if (prequels.length !== 1) return null;
+    const previousId = Number(prequels[0].node.id);
+    if (seen.has(previousId)) return null;
+    seen.add(previousId);
+    const previousRows = await searchAniListAnime("", previousId);
+    const previous = previousRows[0];
+    if (!previous || previous.format !== "TV") return null;
+    current = previous;
+    partNumber++;
+  }
+  // Stop rather than invent a number when a relation chain is unusually long.
+  return null;
+}
+
 async function searchKitsuAnime(query: string): Promise<any[]> {
   const params = new URLSearchParams({ "filter[text]": query, "page[limit]": "12" });
   const payload = await fetchAnimeJson("https://kitsu.io/api/edge/anime?" + params.toString(), {
@@ -353,7 +382,7 @@ async function resolveAnimeIdentity(animeTitle: string, videoTitle = "", preferr
   if (cached && cached.expiresAt > Date.now()) return cached.value;
   const empty: AnimeIdentity = {
     status: "unresolved", anilist_id: null, title: animeTitle, confidence: 0, sources: [],
-    format: null, episodes: null, hasPrequel: false, note: "No title could be confirmed from the anime catalogs.",
+    format: null, episodes: null, seriesPartNumber: null, hasPrequel: false, note: "No title could be confirmed from the anime catalogs.",
   };
   if (!queries.length) return empty;
 
@@ -436,12 +465,18 @@ async function resolveAnimeIdentity(animeTitle: string, videoTitle = "", preferr
   }
 
   const chosen = best?.media, edges = chosen?.relations?.edges ?? [];
+  let seriesPartNumber: number | null = null;
+  if (status === "matched" && chosen?.format === "TV") {
+    try { seriesPartNumber = await getAniListSeriesPartNumber(chosen); }
+    catch { seriesPartNumber = null; }
+  }
   const value: AnimeIdentity = {
     status, anilist_id: status === "matched" ? (resolvedId ?? preferredAniListId) : null,
     title: chosen?.title?.english || chosen?.title?.romaji || animeTitle,
     confidence, sources: sources.length ? sources : (preferredVerified ? ["AniList"] : []),
     format: typeof chosen?.format === "string" ? chosen.format : null,
     episodes: Number.isInteger(Number(chosen?.episodes)) ? Number(chosen.episodes) : null,
+    seriesPartNumber,
     hasPrequel: edges.some((edge: any) => edge?.relationType === "PREQUEL" && edge?.node?.id),
     note,
   };
@@ -748,9 +783,14 @@ Deno.serve(async (req: Request) => {
 
       const start = parsed?.start ?? null, end = parsed?.end ?? null;
       let season = parsed?.season ?? null;
-      if (season === null && start !== null && end !== null && identityConfirmed &&
+      if (season === null && identityConfirmed && identity?.seriesPartNumber !== null &&
+          identity?.seriesPartNumber !== undefined) {
+        season = identity.seriesPartNumber;
+      } else if (season === null && start !== null && end !== null && identityConfirmed &&
           identity?.format === "TV" && identity.hasPrequel === false &&
-          identity.episodes !== null && end <= identity.episodes) season = 1;
+          identity.episodes !== null && end <= identity.episodes) {
+        season = 1;
+      }
 
       const episodeKnown = start !== null && end !== null && end >= start;
       const seasonKnown = Number.isInteger(season) && Number(season) > 0;
