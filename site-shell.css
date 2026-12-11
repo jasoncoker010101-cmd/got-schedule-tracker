@@ -57,3 +57,8 @@
  .got-shell-tools{padding-top:7px;border-top:1px solid var(--got-shell-line)}
  .got-shell-tools .account-menu{right:0!important;left:auto!important;max-width:calc(100vw - 32px)}
 }
+
+
+/* Reaction links must remain genuinely interactive, including watched episodes. */
+button.episode-chip.youtube-link{cursor:pointer!important;pointer-events:auto!important;position:relative;z-index:1;}
+button.episode-chip.youtube-link:disabled{cursor:not-allowed!important;opacity:.65;}
