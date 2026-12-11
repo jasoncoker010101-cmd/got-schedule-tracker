@@ -3531,7 +3531,10 @@ input,select,textarea{accent-color:var(--got-gold)}
       ordered.forEach(item => claimed.add(Number(item.id)));
       const fallbackEntries = ordered.map((item, index) => ({
         anime: item,
-        seasonNumber: ordered.length > 1 ? index + 1 : null
+        // Even a single returned TV season is Season 1, not "overall".
+        // Passing null made its episode list look up overall-numbered links,
+        // so saved Season 1 reaction URLs (including AOT S1/E1) became spans.
+        seasonNumber: index + 1
       }));
       groups.push({
         items: resolveHistoryMappings(fallbackEntries),
