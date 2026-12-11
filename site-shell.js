@@ -2,7 +2,8 @@
 "use strict";
 const page=(location.pathname.split("/").pop()||"index.html").toLowerCase();
 const items=[["Schedule","index.html"],["Profile","profile.html"],["Fanbase","player-directory.html"],["Nexus","nexus.html"],["Anime","anime.html"],["Alerts","notifications.html"],["Help","help.html"]];
-if(page==="admin.html"||page==="site-doctor.html"){items.push(["Admin","admin.html"]);items.push(["Site Doctor","site-doctor.html"]);}
+items.push(["Admin","admin.html"]);
+if(page==="admin.html"||page==="site-doctor.html"){items.push(["Site Doctor","site-doctor.html"]);}
 const header=document.createElement("header");header.className="got-site-shell";header.setAttribute("role","banner");
 const brand=document.createElement("a");brand.className="got-shell-brand";brand.href="index.html";brand.setAttribute("aria-label","G.O.T Games home");
 const logo=document.createElement("img");logo.src="favicon.png";logo.alt="";logo.width=38;logo.height=38;
