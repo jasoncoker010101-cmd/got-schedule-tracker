@@ -1500,6 +1500,7 @@ input,select,textarea{accent-color:var(--got-gold)}
 </style>
 
 <link rel="stylesheet" href="site-shell.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/plyr@3.8.4/dist/plyr.css">
 <script src="site-shell.js" defer></script>
 </head>
 
@@ -1757,6 +1758,7 @@ input,select,textarea{accent-color:var(--got-gold)}
     Anime catalogue and season mappings are provided by <a href="https://taizen.moe/" target="_blank" rel="noopener noreferrer">Taizen</a>, using AniList IDs and shared TheTVDB series mappings. Artwork is mirrored by Taizen from <a href="https://fanart.tv/" target="_blank" rel="noopener noreferrer">fanart.tv</a>.
   <div class="got-help-inline"><span>Need help fixing something?</span><a href="help.html">Help &amp; Troubleshooting ↗</a></div></footer>
 
+<script src="https://cdn.jsdelivr.net/npm/plyr@3.8.4/dist/plyr.min.js"></script>
 <script src="patreon-links.js"></script>
 <script>
   // =========================================================
@@ -2923,21 +2925,21 @@ input,select,textarea{accent-color:var(--got-gold)}
           const videoId = getYouTubeVideoId(reactionLink.youtube_url);
           const videoTitle = safeText(reactionLink.video_title);
           if (videoId) {
-            // Open YouTube's standalone player page (not an iframe inside G.O.T).
-            // The embed URL at the top level loads the actual player directly.
-            chip = document.createElement("a");
-            const playerUrl = new URL(`https://www.youtube.com/embed/${encodeURIComponent(videoId)}`);
-            playerUrl.searchParams.set("autoplay", "1");
-            playerUrl.searchParams.set("playsinline", "1");
-            chip.href = playerUrl.href;
-            chip.target = "_blank";
-            chip.rel = "noopener noreferrer";
+            // Use a real button so tapping an episode opens the in-page player.
+            chip = document.createElement("button");
+            chip.type = "button";
             chip.className = "episode-chip youtube-link";
             chip.title = videoTitle ? `Play G.O.T's reaction: ${videoTitle}` : `Play G.O.T's reaction for episode ${episode}`;
-            chip.setAttribute("aria-label", `Episode ${episode}. Open the YouTube video player.`);
-            chip.dataset.videoId = videoId;
-            chip.dataset.videoTitle = videoTitle || `${titleFor(anime)} · Episode ${episode}`;
-            chip.dataset.videoUrl = playerUrl.href;
+            chip.setAttribute("aria-label", `Episode ${episode}. Play the reaction in the G.O.T player.`);
+            chip.addEventListener("click", event => {
+              event.preventDefault();
+              event.stopPropagation();
+              openReactionPlayer(
+                videoId,
+                videoTitle || `${titleFor(anime)} · Episode ${episode}`,
+                reactionLink.youtube_url
+              );
+            });
           } else {
             chip = document.createElement("a");
             chip.href = reactionLink.youtube_url;
@@ -4575,34 +4577,59 @@ input,select,textarea{accent-color:var(--got-gold)}
     reactionPlayerYoutubeLink.href = originalUrl || "#";
     reactionPlayerFrame.replaceChildren();
 
-    // Reveal the player first so mobile browsers don't initialize a hidden iframe.
+    // Show the modal before creating the player so mobile browsers measure it correctly.
     reactionPlayerModal.hidden = false;
     document.body.style.overflow = "hidden";
 
+    // Plyr supplies the in-site controls and responsive player shell. YouTube
+    // remains the playback provider; the video is not downloaded or proxied.
+    const playerHost = document.createElement("div");
+    playerHost.className = "plyr__video-embed";
+    playerHost.dataset.plyrProvider = "youtube";
+    playerHost.dataset.plyrEmbedId = videoId;
+    playerHost.id = "gotReactionPlyr";
+    reactionPlayerFrame.append(playerHost);
+
+    if (typeof window.Plyr === "function") {
+      try {
+        new window.Plyr(playerHost, {
+          autoplay: true,
+          muted: false,
+          controls: ["play-large", "play", "progress", "current-time", "duration", "mute", "volume", "settings", "fullscreen"],
+          youtube: {
+            noCookie: true,
+            rel: 0,
+            modestbranding: 1,
+            playsinline: 1
+          }
+        });
+      } catch (error) {
+        console.error("Plyr initialization failed; using YouTube's embedded player:", error);
+        playerHost.remove();
+        appendReactionIframe(videoId, title);
+      }
+    } else {
+      // CDN failure must not remove the player: retain a direct embedded fallback.
+      appendReactionIframe(videoId, title);
+    }
+    reactionPlayerClose.focus();
+  }
+
+  function appendReactionIframe(videoId, title) {
     const iframe = document.createElement("iframe");
-    // Use YouTube's standard embed endpoint for the broadest compatibility
-    // with mobile browsers and in-app webviews.
-    const embedParams = new URLSearchParams({
+    const params = new URLSearchParams({
       autoplay: "1",
       playsinline: "1",
       rel: "0",
-      modestbranding: "1",
       origin: window.location.origin
     });
-    // Use YouTube's privacy-enhanced host. Explicitly send the site origin;
-    // some Android browsers/webviews reject embeds without a usable referrer.
-    iframe.src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(videoId)}?${embedParams.toString()}`;
+    iframe.src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(videoId)}?${params.toString()}`;
     iframe.title = title ? `G.O.T Games reaction: ${title}` : "G.O.T Games YouTube reaction";
     iframe.loading = "eager";
-    iframe.referrerPolicy = "origin";
+    iframe.referrerPolicy = "strict-origin-when-cross-origin";
     iframe.allow = "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share";
     iframe.allowFullscreen = true;
-    iframe.addEventListener("error", () => {
-      reactionPlayerTitle.textContent = "The embedded player couldn't load. Use the YouTube link below.";
-    }, { once: true });
-    // Do not sandbox YouTube: its player needs its normal iframe permissions to start playback.
-    reactionPlayerFrame.append(iframe);
-    reactionPlayerClose.focus();
+    reactionPlayerFrame.replaceChildren(iframe);
   }
 
   function openReactionSearchPlayer(searchTerms, animeTitle, episode) {
