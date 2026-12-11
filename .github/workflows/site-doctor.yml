@@ -1,0 +1,43 @@
+name: G.O.T. Site Doctor
+
+on:
+  schedule:
+    - cron: "23 */6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: got-site-doctor
+  cancel-in-progress: false
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out website
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install browser test runner
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+      - name: Scan live website and record findings
+        env:
+          SUPABASE_URL: https://tzgxkiucsjampbresqkw.supabase.co
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          SITE_DOCTOR_INGEST_KEY: ${{ secrets.SITE_DOCTOR_INGEST_KEY }}
+        run: node tools/site-doctor.mjs
+      - name: Save scan report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: got-site-doctor-report
+          path: site-doctor-report.json
+          if-no-files-found: warn
+          retention-days: 14
