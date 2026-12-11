@@ -13,3 +13,24 @@
 @media(max-width:620px){.got-site-shell{width:100%;margin:0 auto 18px;border-right:0;border-left:0;border-radius:0 0 12px 12px}.got-shell-brand{font-size:1rem}.got-site-shell nav.got-shell-nav a{min-height:36px;padding:8px 10px;font-size:12px}}
 @media(prefers-reduced-motion:reduce){.got-site-shell nav.got-shell-nav a{transition:none}.got-site-shell nav.got-shell-nav a:hover{transform:none}}
 .got-site-shell nav.got-shell-nav{display:flex!important;flex:1 1 auto!important;align-items:center!important;justify-content:flex-end!important;gap:12px!important;width:auto!important;min-width:0!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;overflow:visible!important}
+
+/* Owner controls are intentionally separated from public page navigation.
+   This keeps the header balanced when the signed-in owner sees extra controls. */
+.got-shell-nav{flex-wrap:wrap!important;align-content:center!important;row-gap:8px!important}
+.got-shell-links{flex:1 1 auto!important;flex-wrap:wrap!important;min-width:0!important}
+.got-shell-tools{display:flex;flex:0 1 auto;align-items:center;justify-content:flex-end;gap:8px;min-width:0;max-width:100%;flex-wrap:wrap}
+.got-shell-tools .account-area{display:flex;flex:0 1 auto;align-items:center;justify-content:flex-end;gap:8px;margin:0;min-width:0;max-width:100%;flex-wrap:wrap}
+.got-shell-tools button,.got-shell-tools a{max-width:100%;white-space:normal}
+@media(max-width:980px){
+ .got-site-shell{align-items:stretch!important;flex-direction:column!important;gap:10px!important}
+ .got-shell-nav{display:flex!important;flex-direction:column!important;align-items:stretch!important;justify-content:flex-start!important;width:100%!important;gap:8px!important;overflow:visible!important}
+ .got-shell-links{display:flex!important;justify-content:flex-start!important;flex-wrap:wrap!important;width:100%!important;overflow:visible!important}
+ .got-shell-tools{justify-content:flex-start;width:100%;padding-top:6px;border-top:1px solid var(--got-shell-line)}
+ .got-shell-tools .account-area{justify-content:flex-start}
+}
+@media(max-width:620px){
+ .got-shell-links{gap:4px!important}
+ .got-site-shell nav.got-shell-nav a{min-height:36px;padding:7px 9px;font-size:12px}
+ .got-shell-tools{gap:6px}
+ .got-shell-tools .account-area{gap:6px}
+}
