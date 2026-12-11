@@ -104,8 +104,15 @@
     }).catch(error => console.warn("Progress tracking unavailable:", error.message));
   }
   function makeCard(row, actionLabel) {
-    const card = document.createElement("article");
-    card.className = "got-progress-card";
+    const card = document.createElement(actionLabel === "Resume on Anime page" ? "button" : "article");
+    if (card.tagName === "BUTTON") {
+      card.type = "button";
+      card.addEventListener("click", () => {
+        const key = [row.anilist_id || 0, row.season_number || 0, row.episode_number || 0].join(":");
+        window.location.href = "anime.html?resume=" + encodeURIComponent(key);
+      });
+    }
+    card.className = "got-progress-card" + (card.tagName === "BUTTON" ? " got-progress-resume" : "");
     if (row.anime_cover_url || row.cover_url) {
       const img = document.createElement("img"); img.src = row.anime_cover_url || row.cover_url; img.alt = ""; img.loading = "lazy"; card.append(img);
     }
@@ -190,6 +197,23 @@
       console.error("G.O.T profile data:", error);
     }
   }
+  async function resumeFromQuery() {
+    const key = new URLSearchParams(window.location.search).get("resume");
+    if (!key || typeof window.GOT_OPEN_REACTION_PLAYER !== "function") return;
+    try {
+      const current = await user();
+      if (!current) return;
+      const { data, error } = await db.from(PROGRESS)
+        .select("anime_title,anime_cover_url,season_number,episode_number,episode_title,video_id,anilist_id")
+        .eq("user_id", current.id).eq("episode_key", key).maybeSingle();
+      if (error) throw error;
+      if (!data?.video_id) return;
+      const meta = { anilistId: data.anilist_id, animeTitle: data.anime_title, coverUrl: data.anime_cover_url,
+        seasonNumber: data.season_number, episodeNumber: data.episode_number, episodeTitle: data.episode_title, videoId: data.video_id };
+      window.GOT_OPEN_REACTION_PLAYER(data.video_id, data.episode_title || data.anime_title,
+        "https://www.youtube.com/watch?v=" + data.video_id, meta);
+    } catch (error) { console.warn("Could not resume saved episode:", error.message); }
+  }
   async function renderAnimeContinue() {
     const host = document.getElementById("gotPersonalContinue");
     if (!host) return;
@@ -223,5 +247,6 @@
     }, 0);
   });
   syncFavorites().then(renderAnimeContinue).catch(error => { console.warn("G.O.T account sync:", error.message); renderAnimeContinue(); });
+  resumeFromQuery();
   document.dispatchEvent(new Event("got-progress-ready"));
 })();
