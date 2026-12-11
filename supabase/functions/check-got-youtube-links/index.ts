@@ -308,20 +308,20 @@ async function fetchAnimeJson(url: string, init: RequestInit = {}, timeoutMs = 8
     return await response.json();
   } finally { clearTimeout(timer); }
 }
-const ANILIST_IDENTITY_QUERY = \`query ($search: String!) {
+const ANILIST_IDENTITY_QUERY = `query ($search: String!) {
   Page(perPage: 12) {
     media(search: $search, type: ANIME) {
       id idMal title { english romaji native } synonyms format episodes seasonYear
       relations { edges { relationType node { id format episodes title { english romaji } } } }
     }
   }
-}\`;
-const ANILIST_ID_QUERY = \`query ($id: Int!) {
+}`;
+const ANILIST_ID_QUERY = `query ($id: Int!) {
   Media(id: $id, type: ANIME) {
     id idMal title { english romaji native } synonyms format episodes seasonYear
     relations { edges { relationType node { id format episodes title { english romaji } } } }
   }
-}\`;
+}`;
 async function searchAniListAnime(query: string, preferredId: number | null): Promise<any[]> {
   const body = preferredId
     ? { query: ANILIST_ID_QUERY, variables: { id: preferredId } }
@@ -911,11 +911,11 @@ Deno.serve(async (req: Request) => {
           continue;
         }
         const insertResponse = await fetch(
-          \`\${url}/rest/v1/got_anime_episode_links\`,
+          `${url}/rest/v1/got_anime_episode_links`,
           {
             method: "POST",
             headers: {
-              apikey: serviceKey, Authorization: \`Bearer \${serviceKey}\`,
+              apikey: serviceKey, Authorization: `Bearer ${serviceKey}`,
               "Content-Type": "application/json", Prefer: "return=representation",
             },
             body: JSON.stringify({
@@ -970,8 +970,8 @@ Deno.serve(async (req: Request) => {
     if (!dryRun && pendingCandidates.length) {
       const videoIds = pendingCandidates.map((item) => item.youtube_video_id);
       const priorResponse = await fetch(
-        \`\${url}/rest/v1/got_anime_pending_episode_links?select=id,youtube_video_id,status&youtube_video_id=in.(\${videoIds.map(encodeURIComponent).join(",")})\`,
-        { headers: { apikey: serviceKey, Authorization: \`Bearer \${serviceKey}\` } },
+        `${url}/rest/v1/got_anime_pending_episode_links?select=id,youtube_video_id,status&youtube_video_id=in.(${videoIds.map(encodeURIComponent).join(",")})`,
+        { headers: { apikey: serviceKey, Authorization: `Bearer ${serviceKey}` } },
       );
       if (!priorResponse.ok) throw new Error("Could not check existing review items: " + await priorResponse.text());
       const priorRows = await priorResponse.json();
@@ -1000,12 +1000,12 @@ Deno.serve(async (req: Request) => {
           continue;
         }
         const updateResponse = await fetch(
-          \`\${url}/rest/v1/got_anime_pending_episode_links?id=eq.\${encodeURIComponent(String(prior.id))}\`,
+          `${url}/rest/v1/got_anime_pending_episode_links?id=eq.${encodeURIComponent(String(prior.id))}`,
           {
             method: "PATCH",
             headers: {
               apikey: serviceKey,
-              Authorization: \`Bearer \${serviceKey}\`,
+              Authorization: `Bearer ${serviceKey}`,
               "Content-Type": "application/json",
               Prefer: "return=minimal",
             },
@@ -1020,12 +1020,12 @@ Deno.serve(async (req: Request) => {
 
       if (newRows.length) {
         const response = await fetch(
-          \`\${url}/rest/v1/got_anime_pending_episode_links?on_conflict=youtube_video_id\`,
+          `${url}/rest/v1/got_anime_pending_episode_links?on_conflict=youtube_video_id`,
           {
             method: "POST",
             headers: {
               apikey: serviceKey,
-              Authorization: \`Bearer \${serviceKey}\`,
+              Authorization: `Bearer ${serviceKey}`,
               "Content-Type": "application/json",
               Prefer: "resolution=ignore-duplicates,return=representation",
             },
