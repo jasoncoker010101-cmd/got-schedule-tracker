@@ -3512,7 +3512,7 @@ function mount(host){
    const t=reduced?8:(now-start)/1000,walking=!reduced&&t<3.2;
    root.position.x=-Math.min(3.25,Math.max(1.15,camera.aspect*2.15))*(1-smooth(t/3.2));
    root.position.y=walking?Math.abs(Math.sin(t*8))*.035:Math.sin(t*2.2)*.018;
-   root.rotation.y=walking?.12*(1-smooth(t/3.2)):0;
+   root.rotation.y=walking ? 0.12*(1-smooth(t/3.2)) : 0;
    if(!greeted&&t>=3.2){greeted=true;if(walkAction&&idleAction){walkAction.fadeOut(.22);idleAction.reset().fadeIn(.25).play();}if(greetAction){if(idleAction)idleAction.fadeOut(.12);greetAction.reset();greetAction.setLoop(THREE.LoopOnce,1);greetAction.clampWhenFinished=true;greetAction.fadeIn(.16).play();}}
    mixer.update(clock.getDelta());renderer.render(scene,camera);requestAnimationFrame(animate);
   };requestAnimationFrame(animate);
