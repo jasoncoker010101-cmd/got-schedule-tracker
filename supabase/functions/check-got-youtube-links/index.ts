@@ -115,7 +115,7 @@ function parseEpisode(title: string, animeTitle: string, description = "") {
   if (start < 1 || end < start || end - start > 20) return null;
   if (episode?.[2] && /&|\bAND\b/i.test(episode[0]) && end !== start + 1) return { season: null, start: null, end: null, confident: false };
   // Explicit season labels always win over story-part labels, regardless of title order.
-  const explicitSeasonPattern = /\bSEASON\s*(\d{1,2})\b|\bS(\d{1,2})\s*(?=\b|[-|])/;
+  const explicitSeasonPattern = /\bSEASON\s*(\d{1,2})\b|\bS(\d{1,2})(?=\s*E(?:P)?\.?\s*\d{1,3}|\s*(?:\b|[-|:]))/;
   const partPattern = /\bPART\s*(\d{1,2}|[IVXLCDM]{1,8})\b/;
   const explicitSeasonMatch = titleText.match(explicitSeasonPattern) ?? descriptionText.match(explicitSeasonPattern);
   const partMatch = titleText.match(partPattern) ?? descriptionText.match(partPattern);
@@ -171,7 +171,7 @@ async function fetchChannelBatch(channel: { id: string; name: string }, apiKey: 
 
 function inferAnimeTitleFromEpisodeVideo(title: string): string | null {
   const segments = title.split("|").map((part) => part.trim()).filter(Boolean);
-  const episodeMarker = /\b(?:EPISODES?|EPS?\.?|E)\s*#?\s*\d{1,3}\b|\b(?:PART|SEASON)\s*(?:\d{1,2}|[IVXLCDM]{1,8})\b|\b\d{1,2}\s*[X×]\s*\d{1,3}\b|\b(?:BLIND|FIRST TIME|ANIME)?\s*REACTION\b/i;
+  const episodeMarker = /\b(?:EPISODES?|EPS?\.?|E)\s*#?\s*\d{1,3}\b|\bS\d{1,2}\s*E(?:P)?\.?\s*\d{1,3}\b|\b(?:PART|SEASON)\s*(?:\d{1,2}|[IVXLCDM]{1,8})\b|\b\d{1,2}\s*[X×]\s*\d{1,3}\b|\b(?:BLIND|FIRST TIME|ANIME)?\s*REACTION\b/i;
   const segmentIndex = segments.findIndex((part) => episodeMarker.test(part));
   if (segmentIndex < 0) return null;
 
@@ -241,6 +241,7 @@ function cleanAnimeIdentityTitle(value: string): string {
     .replace(/\[[^\]]*(?:reaction|blind|first watch)[^\]]*\]/gi, " ")
     .replace(/\([^)]*(?:reaction|blind|first watch)[^)]*\)/gi, " ")
     .replace(/\b(?:FIRST TIME|BLIND|ANIME)?\s*REACTION\b/gi, " ")
+    .replace(/\bS\d{1,2}\s*E(?:P)?\.?\s*\d{1,3}(?:\s*(?:-|–|—|TO|THROUGH)\s*\d{1,3})?/gi, " ")
     .replace(/\b(?:EPISODES?|EPS?\.?|EP|E)\s*#?\s*\d{1,3}(?:\s*(?:-|–|—|TO|THROUGH|&|AND)\s*\d{1,3})?/gi, " ")
     .replace(/\b\d{1,2}\s*[X×]\s*\d{1,3}(?:\s*(?:-|–|—|TO|THROUGH)\s*\d{1,3})?/gi, " ")
     .replace(/\b(?:SEASON|PART)\s*(?:\d{1,2}|[IVXLCDM]{1,8})\b/gi, " ")
