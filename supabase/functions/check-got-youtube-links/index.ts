@@ -943,7 +943,6 @@ Deno.serve(async (req: Request) => {
         }
       }
     }
-    }
 
     // Mark previously queued copies as resolved when their exact video was
     // automatically linked, so the same upload does not remain in review.
