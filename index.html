@@ -1398,8 +1398,8 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{
 
 
 /* Custom real-time 3D G.O.T. mascot */
-.got-intro-mascot-3d{width:clamp(190px,34vw,280px);height:clamp(250px,43vw,350px);display:block;position:relative;z-index:1;filter:drop-shadow(0 20px 24px rgba(0,0,0,.42));transform-origin:50% 60%;animation:mascotAirTwist 2.45s cubic-bezier(.22,.75,.2,1) both}
-.got-intro-mascot-3d canvas{display:block;width:100%;height:100%;outline:0}
+.got-intro-mascot-3d{width:clamp(230px,42vw,390px);height:clamp(330px,58vw,520px);display:block;position:relative;z-index:1;filter:drop-shadow(0 20px 24px rgba(0,0,0,.42));transform-origin:50% 60%;animation:none}
+.got-intro-mascot-3d canvas{display:block;width:100%;height:100%;outline:0}.mascot-fallback-image{width:100%;height:100%;object-fit:contain}
 .got-intro-mascot-3d::before{content:"";position:absolute;inset:8% 12%;background:url("got-mascot.svg") center 10%/contain no-repeat;opacity:.0;pointer-events:none}
 @media(prefers-reduced-motion:reduce){.got-intro-mascot-3d{animation:none;opacity:1;transform:none}}
 
@@ -1409,7 +1409,7 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{
 .got-intro-screen::before,.got-intro-screen::after{content:"";position:absolute;width:min(76vw,560px);aspect-ratio:1;border:1px solid rgba(255,255,255,.2);border-radius:50%;box-shadow:0 0 70px rgba(0,221,255,.18),inset 0 0 70px rgba(255,211,74,.12);animation:introOrbit 6.5s linear infinite,introRingPulse 3.2s ease-in-out infinite alternate;pointer-events:none}
 .got-intro-screen::after{width:min(94vw,700px);animation-duration:9s,4s;animation-direction:reverse,alternate}
 .got-intro-mascot{position:relative;z-index:1;width:clamp(150px,30vw,230px);height:auto;object-fit:contain;filter:drop-shadow(0 18px 22px rgba(0,0,0,.38));transform-origin:50% 55%;backface-visibility:visible;animation:mascotAirTwist 2.45s cubic-bezier(.22,.75,.2,1) both}
-.got-intro-welcome{position:relative;z-index:1;margin:0;max-width:900px;font:800 clamp(1.8rem,6vw,3.6rem)/1.05 var(--font);letter-spacing:-.035em;text-shadow:0 4px 22px rgba(0,0,0,.35);opacity:0;transform:translateY(22px) scale(.94);animation:introWelcomeIn .95s cubic-bezier(.16,1,.3,1) 2.05s forwards}
+.got-intro-welcome{position:relative;z-index:1;margin:0;max-width:900px;font:800 clamp(1.8rem,6vw,3.6rem)/1.05 var(--font);letter-spacing:-.035em;text-shadow:0 4px 22px rgba(0,0,0,.35);opacity:0;transform:translateY(22px) scale(.94);animation:introWelcomeIn .95s cubic-bezier(.16,1,.3,1) 3.35s forwards}
 .got-intro-welcome span{display:block;margin-top:12px;font-size:.38em;letter-spacing:.22em;text-transform:uppercase;color:#ffe18a;animation:introSubGlow 2.8s ease-in-out 3s infinite alternate}
 .got-intro-screen.is-leaving{opacity:0;visibility:hidden;pointer-events:none}
 @keyframes mascotAirTwist{0%{transform:translate3d(0,130px,0) rotate(-16deg) rotateY(0) scale(.58);opacity:0}12%{opacity:1}30%{transform:translate3d(-18px,-28px,0) rotate(55deg) rotateY(35deg) scale(.9)}52%{transform:translate3d(8px,-145px,0) rotate(205deg) rotateY(180deg) scale(1.13)}68%{transform:translate3d(20px,-118px,0) rotate(285deg) rotateY(285deg) scale(1.08)}82%{transform:translate3d(-7px,-28px,0) rotate(350deg) rotateY(350deg) scale(.96)}92%{transform:translate3d(0,7px,0) rotate(366deg) rotateY(360deg) scale(1.035)}100%{transform:translate3d(0,0,0) rotate(360deg) rotateY(360deg) scale(1);opacity:1}}
@@ -2085,7 +2085,7 @@ function replayWelcomeMascot(){
       intro.remove();
       document.documentElement.classList.remove("got-intro-pending");
     },reduced?180:900);
-  },reduced?1100:4700);
+  },reduced?1100:8200);
 }
 if(mascotReplayButton){
   mascotReplayButton.addEventListener("click",replayWelcomeMascot);
@@ -3358,109 +3358,178 @@ liveStatus=function(ev,now,liveKeys){
       intro.remove();
       document.documentElement.classList.remove("got-intro-pending");
     }, reduced ? 180 : 800);
-  }, reduced ? 1100 : 4700);
+  }, reduced ? 1100 : 8200);
 })();
 </script>
 <script src="notifications.js"></script>
 
 <script type="module">
-/* Procedural Three.js character: auburn hair, sculpted beard, dark gamer hoodie and gold G.O.T. badge. */
+/* Stylized G.O.T. game mascot with a choreographed walk-in, turn, and wave. */
 import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js";
-const mascotMaterial=(color,roughness=.72,metalness=0)=>new THREE.MeshStandardMaterial({color,roughness,metalness});
-const mats={
- skin:mascotMaterial("#e9a77f"), skinLight:mascotMaterial("#ffd0a8"),
- hair:mascotMaterial("#9a4828"), hairLight:mascotMaterial("#c66a35"),
- beard:mascotMaterial("#71351f"), beardLight:mascotMaterial("#a9532d"),
- hoodie:mascotMaterial("#182536"), hoodieLight:mascotMaterial("#293d52"),
- gold:mascotMaterial("#f2bd55",.35,.58), white:mascotMaterial("#f5f3ec"),
- dark:mascotMaterial("#17191e"), eye:mascotMaterial("#28211e")
+const mat=(color,roughness=.58,metalness=0)=>new THREE.MeshStandardMaterial({color,roughness,metalness});
+const M={
+ skin:mat("#d99468"),skinHi:mat("#f2b184"),hair:mat("#71351f"),hairHi:mat("#a94e2c"),
+ beard:mat("#552719"),beardHi:mat("#8d4027"),jacket:mat("#101d30"),jacket2:mat("#203b55"),
+ black:mat("#10141c"),gold:mat("#f5c65c",.28,.68),white:mat("#f7f3e9"),
+ eye:mat("#211b1b"),sole:mat("#e6e4dc"),cyan:mat("#42dff5",.3,.35)
 };
-function sphere(parent,material,position,scale,segments=32){
- const mesh=new THREE.Mesh(new THREE.SphereGeometry(1,segments,Math.max(16,segments/2)),material);
- mesh.position.set(...position);mesh.scale.set(...scale);mesh.castShadow=true;mesh.receiveShadow=true;parent.add(mesh);return mesh;
+function mesh(parent,geo,material,pos,scale){
+ const o=new THREE.Mesh(geo,material);o.position.set(...pos);if(scale)o.scale.set(...scale);
+ o.castShadow=true;o.receiveShadow=true;parent.add(o);return o;
 }
-function capsule(parent,material,a,b,radius,radial=16){
- const start=new THREE.Vector3(...a),end=new THREE.Vector3(...b),delta=end.clone().sub(start);
- const mesh=new THREE.Mesh(new THREE.CapsuleGeometry(radius,Math.max(.01,delta.length()-radius*2),6,radial),material);
- mesh.position.copy(start.clone().add(end).multiplyScalar(.5));mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),delta.normalize());mesh.castShadow=true;parent.add(mesh);return mesh;
+function ball(p,m,pos,scale){return mesh(p,new THREE.SphereGeometry(1,32,24),m,pos,scale);}
+function link(p,m,a,b,r1,r2=r1){
+ const A=new THREE.Vector3(...a),B=new THREE.Vector3(...b),d=B.clone().sub(A);
+ const o=mesh(p,new THREE.CylinderGeometry(r2,r1,d.length(),18),m,A.clone().add(B).multiplyScalar(.5).toArray());
+ o.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());return o;
 }
-function createCharacter(root){
- const body=new THREE.Group();root.add(body);
- // Legs and high-top sneakers
- capsule(body,mats.hoodie,[ -.43,-1.05,0],[-.47,-1.85,.03],.22);
- capsule(body,mats.hoodie,[ .43,-1.05,0],[.47,-1.85,.03],.22);
- sphere(body,mats.dark,[-.48,-1.9,.12],[.31,.16,.42]);
- sphere(body,mats.dark,[.48,-1.9,.12],[.31,.16,.42]);
- // Hoodie torso, shoulders and sleeves
- sphere(body,mats.hoodie,[0,-.45,0],[.83,.82,.48]);
- sphere(body,mats.hoodieLight,[0,.05,-.02],[.58,.35,.43]);
- capsule(body,mats.hoodie,[-.68,-.28,0],[-.92,-1.0,.08],.2);
- capsule(body,mats.hoodie,[.68,-.28,0],[.92,-1.0,.08],.2);
- sphere(body,mats.skin,[-.92,-1.0,.1],[.18,.18,.18]);
- sphere(body,mats.skin,[.92,-1.0,.1],[.18,.18,.18]);
- // Hood rim and gold zipper
- const hood=new THREE.Mesh(new THREE.TorusGeometry(.48,.075,12,48,Math.PI),mats.hoodieLight);
- hood.rotation.z=Math.PI;hood.position.set(0,.06,.34);body.add(hood);
- capsule(body,mats.gold,[0,-.05,.49],[0,-.82,.49],.018,8);
- // Chest emblem
- sphere(body,mats.gold,[.27,-.48,.47],[.16,.16,.035]);
- const badgeText=new THREE.Mesh(new THREE.BoxGeometry(.12,.035,.018),mats.dark);badgeText.position.set(.27,-.48,.51);body.add(badgeText);
- // Neck and head
- capsule(body,mats.skin,[0,.2,0],[0,.55,0],.22);
- sphere(body,mats.skin,[0,.92,.02],[.65,.78,.53],48);
- sphere(body,mats.skinLight,[-.2,1.14,.48],[.22,.1,.035]);
+function limb(p,m,length,r){
+ const g=new THREE.Group();p.add(g);
+ mesh(g,new THREE.CapsuleGeometry(r,Math.max(.08,length-r*2),7,18),m,[0,-length/2,0]);
+ return g;
+}
+function buildCharacter(scene){
+ const root=new THREE.Group();scene.add(root);
+ const rig=new THREE.Group();root.add(rig);
+ // Shoes, articulated legs
+ const legs=[];
+ for(const side of [-1,1]){
+  const hip=new THREE.Group();hip.position.set(side*.25,-.78,0);rig.add(hip);legs.push(hip);
+  mesh(hip,new THREE.CapsuleGeometry(.135,.55,7,18),M.jacket,[0,-.35,0]);
+  const shoe=new THREE.Group();shoe.position.set(0,-.72,.13);hip.add(shoe);
+  ball(shoe,M.black,[0,-.035,.02],[.23,.15,.36]);
+  ball(shoe,M.sole,[0,-.12,.04],[.235,.045,.34]);
+  link(shoe,M.gold,[-.13,.04,.12],[.13,.04,.12],.012);
+ }
+ // Jacket torso with tailored panels
+ ball(rig,M.jacket,[0,-.28,0],[.53,.69,.34]);
+ ball(rig,M.jacket2,[0,-.18,.28],[.43,.47,.12]);
+ link(rig,M.gold,[0,.1,.405],[0,-.78,.31],.014);
+ for(const side of [-1,1]){
+  ball(rig,M.jacket2,[side*.43,-.02,0],[.2,.23,.3]);
+  link(rig,M.gold,[side*.46,.08,.22],[side*.53,-.12,.22],.025);
+ }
+ // Hood behind neck and collar
+ ball(rig,M.jacket2,[0,.32,-.13],[.38,.42,.22]);
+ const collar=mesh(rig,new THREE.TorusGeometry(.27,.065,12,40),M.gold,[0,.31,.16]);collar.rotation.x=Math.PI/2;
+ // Arms with shoulder pivots; right arm is used for wave
+ const arms={};
+ for(const side of [-1,1]){
+  const pivot=new THREE.Group();pivot.position.set(side*.48,.08,0);rig.add(pivot);arms[side]=pivot;
+  const upper=limb(pivot,M.jacket,.48,.145);upper.rotation.z=side*.22;
+  const elbow=new THREE.Group();elbow.position.set(0,-.48,0);pivot.add(elbow);
+  limb(elbow,M.jacket2,.43,.12);
+  ball(elbow,M.black,[0,-.48,.015],[.145,.13,.14]);
+  // Gold wrist cuff and glove
+  const cuff=mesh(elbow,new THREE.TorusGeometry(.12,.025,8,24),M.gold,[0,-.51,0]);cuff.rotation.x=Math.PI/2;
+  ball(elbow,M.black,[0,-.62,.015],[.13,.16,.12]);
+  for(let f=0;f<3;f++)link(elbow,M.black,[-.07+f*.07,-.68,.07],[-.08+f*.07,-.79,.07],.025);
+ }
+ // Neck and sculpted head
+ link(rig,M.skin,[0,.27,0],[0,.62,0],.16);
+ const head=new THREE.Group();head.position.set(0,.91,.015);rig.add(head);
+ ball(head,M.skin,[0,0,0],[.47,.59,.39]);
+ ball(head,M.skinHi,[0,-.12,.28],[.34,.31,.17]);
  // Ears
- sphere(body,mats.skin,[-.66,.91,0],[.16,.24,.16]);sphere(body,mats.skin,[.66,.91,0],[.16,.24,.16]);
- // Hair cap and swept locks
- sphere(body,mats.hair,[0,1.47,-.02],[.68,.42,.57],40);
- sphere(body,mats.hairLight,[-.37,1.57,.22],[.34,.28,.42]);
- sphere(body,mats.hair,[.03,1.72,.16],[.42,.25,.39]);
- sphere(body,mats.hairLight,[.35,1.57,.23],[.3,.22,.35]);
- sphere(body,mats.hair,[ -.53,1.22,.08],[.17,.38,.25]);
- sphere(body,mats.hair,[.53,1.22,.08],[.17,.38,.25]);
- // Brows and expressive eyes
- capsule(body,mats.beard,[-.42,1.04,.47],[-.13,1.12,.49],.055,10);
- capsule(body,mats.beard,[.13,1.12,.49],[.42,1.04,.47],.055,10);
- sphere(body,mats.white,[-.27,.91,.48],[.13,.09,.045]);sphere(body,mats.white,[.27,.91,.48],[.13,.09,.045]);
- sphere(body,mats.eye,[-.25,.91,.525],[.045,.065,.025]);sphere(body,mats.eye,[.29,.91,.525],[.045,.065,.025]);
- // Nose, moustache and full auburn beard
- sphere(body,mats.skin,[0,.69,.55],[.13,.19,.14]);
- sphere(body,mats.beard,[0,.34,.38],[.51,.48,.25],40);
- sphere(body,mats.beardLight,[-.28,.48,.48],[.28,.19,.17]);
- sphere(body,mats.beard,[.28,.48,.48],[.28,.19,.17]);
- sphere(body,mats.beardLight,[0,.09,.36],[.34,.29,.22]);
- capsule(body,mats.beard,[-.43,.55,.45],[-.1,.48,.56],.11);
- capsule(body,mats.beard,[.1,.48,.56],[.43,.55,.45],.11);
- // Smirk
- capsule(body,mats.dark,[-.2,.59,.57],[.25,.62,.56],.018,8);
- // Small gold shoulder accents
- sphere(body,mats.gold,[-.72,-.1,.3],[.1,.1,.08]);sphere(body,mats.gold,[.72,-.1,.3],[.1,.1,.08]);
- return body;
+ for(const side of [-1,1]){
+  ball(head,M.skin,[side*.46,-.02,0],[.105,.16,.1]);
+  ball(head,M.hair,[side*.45,.03,.02],[.07,.11,.075]);
+ }
+ // Hair cap, layered swept locks and sideburns
+ ball(head,M.hair,[0,.42,-.015],[.49,.28,.4]);
+ for(let n=0;n<7;n++){
+  const x=-.36+n*.12;
+  const tuft=ball(head,n%2?M.hairHi:M.hair,[x,.53+Math.sin(n*.7)*.055,.16],[.15,.19,.19]);
+  tuft.rotation.z=-.35;
+ }
+ for(const side of [-1,1]){
+  ball(head,M.hair,[side*.42,.18,.02],[.12,.31,.17]);
+  // brows, eyes and highlights
+  const brow=link(head,M.beard,[side*.08,.12,.345],[side*.31,.16,.30],.035);
+  ball(head,M.white,[side*.2,-.015,.34],[.095,.075,.035]);
+  ball(head,M.eye,[side*.2,-.015,.372],[.037,.052,.018]);
+  ball(head,M.white,[side*.185,.012,.39],[.012,.014,.008]);
+ }
+ // Nose and expressive smile
+ ball(head,M.skinHi,[0,-.12,.39],[.09,.13,.11]);
+ const smile=link(head,M.black,[-.12,-.29,.355],[.14,-.27,.35],.012);
+ // Full shaped beard with pointed chin and moustache
+ ball(head,M.beard,[0,-.39,.22],[.39,.31,.24]);
+ ball(head,M.beardHi,[0,-.57,.2],[.25,.22,.2]);
+ for(const side of [-1,1]){
+  const moust=ball(head,M.beard,[side*.13,-.24,.37],[.19,.09,.09]);moust.rotation.z=side*.2;
+  ball(head,M.beard,[side*.34,-.25,.16],[.11,.22,.13]);
+ }
+ // Headset with cyan details
+ const band=mesh(head,new THREE.TorusGeometry(.47,.045,10,48,Math.PI),M.black,[0,.12,-.02]);band.rotation.z=Math.PI;
+ for(const side of [-1,1]){
+  ball(head,M.black,[side*.47,-.02,0],[.12,.17,.13]);
+  ball(head,M.cyan,[side*.49,-.02,.09],[.045,.07,.035]);
+ }
+ // Branded chest badge: gold plate + G.O.T. lettering texture
+ const badge=mesh(rig,new THREE.BoxGeometry(.25,.19,.035),M.gold,[.22,-.22,.42]);
+ const cv=document.createElement("canvas");cv.width=256;cv.height=128;
+ const ctx=cv.getContext("2d");ctx.fillStyle="#142337";ctx.fillRect(0,0,256,128);
+ ctx.fillStyle="#f5c65c";ctx.font="bold 68px Arial";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText("G.O.T.",128,66);
+ const tex=new THREE.CanvasTexture(cv);tex.colorSpace=THREE.SRGBColorSpace;
+ mesh(rig,new THREE.PlaneGeometry(.22,.105),new THREE.MeshBasicMaterial({map:tex}),[.22,-.22,.443]);
+ // Backpack silhouette and gold straps
+ ball(rig,M.black,[0,-.25,-.3],[.39,.48,.17]);
+ link(rig,M.gold,[-.32,.12,.18],[-.22,-.65,.27],.018);
+ link(rig,M.gold,[.32,.12,.18],[.22,-.65,.27],.018);
+ return {root,rig,head,arms,legs};
 }
-function mountMascot(host){
+function mount(host){
  if(host.dataset.threeReady==="1")return;host.dataset.threeReady="1";
- const scene=new THREE.Scene();scene.background=null;
- const camera=new THREE.PerspectiveCamera(34,1,.1,50);camera.position.set(0,.35,7.4);camera.lookAt(0,.05,0);
- const renderer=new THREE.WebGLRenderer({alpha:true,antialias:true,powerPreference:"low-power"});
- renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.7));
- renderer.outputColorSpace=THREE.SRGBColorSpace;
- renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.25;
- host.replaceChildren(renderer.domElement);
- scene.add(new THREE.HemisphereLight(0xc8e7ff,0x302039,2.0));
- const key=new THREE.DirectionalLight(0xffe2bd,3.2);key.position.set(-3,5,6);scene.add(key);
- const rim=new THREE.PointLight(0x00dfff,32,12);rim.position.set(3,2,-2);scene.add(rim);
- const fill=new THREE.PointLight(0xffb64f,18,10);fill.position.set(-3,-1,3);scene.add(fill);
- const character=createCharacter(new THREE.Group());scene.add(character);
- const resize=()=>{const w=Math.max(1,host.clientWidth),h=Math.max(1,host.clientHeight);renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();};
- resize();const observer=new ResizeObserver(resize);observer.observe(host);
- const start=performance.now();
- const render=now=>{if(!host.isConnected){observer.disconnect();renderer.dispose();return;}
- const t=(now-start)/1000;character.position.y=Math.sin(t*2.1)*.045;
- character.rotation.y=Math.sin(t*.75)*.13;character.rotation.z=Math.sin(t*1.4)*.018;
- renderer.render(scene,camera);requestAnimationFrame(render);};
- requestAnimationFrame(render);
+ try{
+  const scene=new THREE.Scene();
+  const camera=new THREE.PerspectiveCamera(32,1,.1,60);camera.position.set(0,.25,9.2);camera.lookAt(0,-.1,0);
+  const renderer=new THREE.WebGLRenderer({alpha:true,antialias:true,powerPreference:"low-power"});
+  renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.6));renderer.outputColorSpace=THREE.SRGBColorSpace;
+  renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.22;
+  host.replaceChildren(renderer.domElement);
+  scene.add(new THREE.HemisphereLight(0xd9efff,0x21142d,2.1));
+  const key=new THREE.DirectionalLight(0xffdfbd,3.4);key.position.set(-3,5,7);scene.add(key);
+  const rim=new THREE.PointLight(0x18dfff,26,14);rim.position.set(3,2,-3);scene.add(rim);
+  const warm=new THREE.PointLight(0xffb34f,16,12);warm.position.set(-4,-1,4);scene.add(warm);
+  const floor=new THREE.Mesh(new THREE.CircleGeometry(1.05,48),new THREE.MeshBasicMaterial({color:0x071b2b,transparent:true,opacity:.24}));
+  floor.rotation.x=-Math.PI/2;floor.position.y=-1.88;floor.scale.set(1.3,.55,1);scene.add(floor);
+  const c=buildCharacter(scene);
+  const reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const resize=()=>{const w=Math.max(1,host.clientWidth),h=Math.max(1,host.clientHeight);renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();};
+  resize();const ro=new ResizeObserver(resize);ro.observe(host);
+  const start=performance.now();
+  const smooth=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t);};
+  const animate=now=>{
+   if(!host.isConnected){ro.disconnect();renderer.dispose();return;}
+   const t=reduced?8:(now-start)/1000;
+   // Walk in from the left, turn squarely to camera, then wave.
+   const walk=smooth(t/2.65);
+   c.root.position.x=-4.25+4.25*walk;
+   c.root.position.y=t<2.65?Math.abs(Math.sin(t*8))*0.045:0;
+   c.root.rotation.y=t<2.65?Math.PI/2*(1-walk):0;
+   const stride=t<2.65?Math.sin(t*8)*.48*(1-walk):0;
+   c.legs[0].rotation.x=stride;c.legs[1].rotation.x=-stride;
+   c.arms[-1].rotation.x=t<2.65?-stride*.7:0;
+   c.arms[1].rotation.x=t<2.65?stride*.7:0;
+   c.head.rotation.y=t>2.65?Math.sin(t*1.8)*.045:0;
+   const wave=Math.max(0,Math.min(1,(t-3.25)/.45));
+   if(t>3.25){
+    c.arms[1].rotation.z=-.25-wave*1.55;
+    c.arms[1].rotation.x=-.55+Math.sin((t-3.25)*8)*.16;
+    c.arms[1].children[1].rotation.z=Math.sin((t-3.25)*8)*.45;
+   }
+   c.root.scale.setScalar(t<2.65?1:1+Math.sin(Math.max(0,t-2.65)*2)*.008);
+   renderer.render(scene,camera);requestAnimationFrame(animate);
+  };
+  requestAnimationFrame(animate);
+ }catch(err){
+  host.classList.add("mascot-3d-fallback");
+  console.warn("3D mascot unavailable; using fallback artwork.",err);
+  const img=document.createElement("img");img.src="got-mascot.svg";img.alt="G.O.T. Games mascot";img.className="mascot-fallback-image";host.replaceChildren(img);
+ }
 }
-const scan=()=>document.querySelectorAll(".got-intro-mascot-3d").forEach(mountMascot);
+const scan=()=>document.querySelectorAll(".got-intro-mascot-3d").forEach(mount);
 new MutationObserver(scan).observe(document.documentElement,{childList:true,subtree:true});scan();
 </script>
 
