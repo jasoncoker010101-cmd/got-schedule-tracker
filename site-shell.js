@@ -15,6 +15,6 @@ const oldNav=document.querySelector("nav.main-nav");
 if(oldNav){const account=oldNav.querySelector(".account-area");if(account)tools.append(account);}
 if(tools.childElementCount)nav.append(links,tools);else nav.append(links);
 header.append(brand,nav);document.body.insertBefore(header,document.body.firstChild);
-document.querySelectorAll("nav.main-nav,nav.site-nav,header.topbar,header.site-header").forEach(node=>node.remove());
+document.querySelectorAll(".topbar, .site-header, .site-nav, nav.main-nav, header.topbar, header.site-header").forEach(node=>node.remove());
 document.body.classList.add("got-shell-ready");
 })();
