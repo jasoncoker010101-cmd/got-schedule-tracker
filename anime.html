@@ -955,6 +955,12 @@
       line-height: 1.4;
     }
 
+    /* The modal must not intercept taps while closed. Author display:flex
+       otherwise overrides the browser's default [hidden] display rule. */
+    .reaction-player-modal[hidden] {
+      display: none !important;
+    }
+
     .reaction-player-modal {
       position: fixed;
       inset: 0;
