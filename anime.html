@@ -2271,6 +2271,16 @@ input,select,textarea{accent-color:var(--got-gold)}
         }
       }, 10000);
 
+      // A page beyond the end is a normal pagination boundary in PostgREST.
+      // Keep all pages already retrieved instead of throwing away the entire
+      // reaction-link index when the server answers PGRST103/416.
+      if (response.status === 416 && offset > 0) {
+        console.warn(
+          `Episode-link pagination reached the end after ${allRows.length} rows.`
+        );
+        break;
+      }
+
       if (!response.ok) {
         throw new Error(
           `Episode-link request failed: ${await readSupabaseError(response)}`
