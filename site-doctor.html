@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#080e15"><title>G.O.T. Site Doctor</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;700;800&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="site-shell.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{color-scheme:dark;--bg:#080e15;--panel:#111923;--line:rgba(142,220,224,.16);--ink:#f5f1e7;--muted:#9eacb8;--gold:#f2bd55;--cyan:#8edce0}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 10% 0%,rgba(242,189,85,.12),transparent 34rem),var(--bg);color:var(--ink);font-family:"DM Sans",sans-serif}
+main{width:min(1200px,calc(100% - 28px));margin:28px auto 70px}h1{font:800 clamp(2.3rem,6vw,4rem) "Bricolage Grotesque";letter-spacing:-.06em;margin:0}h2{font:800 1.3rem "Bricolage Grotesque"}
+p{color:var(--muted);line-height:1.55}.panel,.issue,.run{border:1px solid var(--line);border-radius:5px 15px 5px 15px;background:linear-gradient(145deg,#16232d,#0e1720);padding:18px}
+.panel{margin:18px 0}.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:18px 0}
+.stat{padding:16px;border:1px solid var(--line);border-radius:5px 14px 5px 14px;background:#111923}.stat strong{display:block;color:var(--gold);font:800 1.8rem "Bricolage Grotesque";margin-top:7px}
+input,select,button{font:inherit;border-radius:5px 10px 5px 10px;padding:11px 13px}input,select{background:#09131d;color:var(--ink);border:1px solid var(--line);width:100%;margin:6px 0}
+button{border:1px solid transparent;background:var(--gold);color:#20170b;font-weight:800;cursor:pointer;margin:5px 5px 5px 0}button.secondary{background:#14232d;color:var(--ink);border-color:var(--line)}
+button:disabled{opacity:.55;cursor:wait}#login{max-width:440px}#dashboard[hidden],#login[hidden]{display:none}
+.toolbar{display:flex;gap:9px;align-items:center;flex-wrap:wrap}.toolbar input{flex:1;min-width:180px}.toolbar select{width:auto;min-width:150px}
+.issue{margin:12px 0}.issue-head{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;flex-wrap:wrap}.issue h3{margin:0 0 7px;font-size:1.05rem}.meta{color:var(--muted);font-size:.82rem}.pill{display:inline-block;border:1px solid var(--line);border-radius:99px;padding:4px 9px;font-size:.72rem;text-transform:uppercase;font-weight:800;letter-spacing:.07em}
+.issue p{white-space:pre-wrap;overflow-wrap:anywhere}.ai{margin-top:12px;padding:12px;border-left:2px solid var(--gold);background:rgba(242,189,85,.06)}.ai strong{display:block;color:var(--gold);margin-bottom:5px}
+#message{min-height:24px;color:var(--cyan)}a{color:var(--cyan)}:focus-visible{outline:2px solid var(--cyan);outline-offset:3px}
+@media(max-width:600px){main{width:calc(100% - 20px);margin:20px auto}.toolbar{align-items:stretch}.toolbar>*{width:100%!important}}
+</style>
+</head>
+<body>
+<main>
+ <p style="color:var(--cyan);font-size:.7rem;font-weight:900;letter-spacing:.2em">G.O.T GAMES // OWNER SYSTEMS</p>
+ <h1>Site Doctor</h1>
+ <p>Independent scheduled checks for the live website. Findings are saved here for owner review. AI explanations are capped at 10 investigations per UTC day; scanning and issue logging continue when the AI budget is exhausted.</p>
+ <section id="login" class="panel">
+  <h2>Owner sign-in</h2><p>Only an account with the G.O.T owner role can view this dashboard.</p>
+  <form id="loginForm"><label for="email">Email</label><input id="email" type="email" autocomplete="username" required><label for="password">Password</label><input id="password" type="password" autocomplete="current-password" required><button id="loginButton" type="submit">Sign in</button></form>
+  <p id="authMessage" role="status" aria-live="polite"></p>
+ </section>
+ <section id="dashboard" hidden>
+  <div class="toolbar"><button id="refresh">Refresh findings</button><button class="secondary" id="logout">Log out</button><span class="meta">Automatic scan: every 6 hours · AI cap: 10/day</span></div>
+  <div class="stats">
+   <article class="stat">Open findings<strong id="openCount">—</strong></article>
+   <article class="stat">Critical / errors<strong id="errorCount">—</strong></article>
+   <article class="stat">Latest scan<strong id="lastScan">—</strong></article>
+   <article class="stat">Pages checked<strong id="pagesChecked">—</strong></article>
+  </div>
+  <section class="panel"><h2>Issue queue</h2><div class="toolbar"><input id="search" type="search" placeholder="Search issue, page, or details"><select id="statusFilter"><option value="open">Open</option><option value="investigating">Investigating</option><option value="fixed">Fixed</option><option value="dismissed">Dismissed</option><option value="all">All statuses</option></select></div><div id="issues"></div></section>
+  <section class="panel"><h2>Recent scan history</h2><div id="runs"></div></section>
+ </section>
+</main>
+<script src="site-shell.js"></script>
+<script>
+const SUPABASE_URL="https://tzgxkiucsjampbresqkw.supabase.co";
+const SUPABASE_KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJhbGciOiJIUzI1NiIsInJlZiI6InR6Z3hraXVjc2phbXBicmVzcWt3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQ0Mzg5NjIsImV4cCI6MjExMDAxNDk2Mn0.O63F1TtK7tISlSBEvjixN283emRPDTtsS8taVEyK3co";
+const db=window.supabase?.createClient(SUPABASE_URL,SUPABASE_KEY);
+const $=id=>document.getElementById(id);
+let allIssues=[];
+function message(value){$("authMessage").textContent=value;}
+async function ownerSession(){
+ const {data,error}=await db.auth.getSession();
+ if(error)throw error;
+ if(!data.session)return false;
+ const {data:role,error:roleError}=await db.from("user_roles").select("role").eq("user_id",data.session.user.id).eq("role","owner").maybeSingle();
+ if(roleError||!role)throw new Error("This account does not have owner access.");
+ return true;
+}
+async function showDashboard(){
+ const ok=await ownerSession();
+ $("login").hidden=ok;$("dashboard").hidden=!ok;
+ if(ok)await loadData();
+}
+function safeDate(value){if(!value)return "—";const d=new Date(value);return Number.isNaN(d.getTime())?"—":d.toLocaleString();}
+function renderIssues(){
+ const status=$("statusFilter").value, term=$("search").value.trim().toLowerCase();
+ const list=allIssues.filter(x=>(status==="all"||x.status===status)&&(!term||[x.title,x.page_url,x.details,x.category,x.ai_summary].join(" ").toLowerCase().includes(term)));
+ const target=$("issues");target.replaceChildren();
+ if(!list.length){const p=document.createElement("p");p.textContent="No findings match this filter.";target.append(p);return;}
+ for(const item of list){
+  const card=document.createElement("article");card.className="issue";
+  const head=document.createElement("div");head.className="issue-head";
+  const left=document.createElement("div");const h=document.createElement("h3");h.textContent=item.title;const meta=document.createElement("div");meta.className="meta";meta.textContent=item.severity.toUpperCase()+" · "+item.category+" · Last seen "+safeDate(item.last_seen);left.append(h,meta);
+  const badge=document.createElement("span");badge.className="pill";badge.textContent=item.status;
+  head.append(left,badge);card.append(head);
+  const link=document.createElement("a");link.href=item.page_url;link.target="_blank";link.rel="noopener noreferrer";link.textContent=item.page_url;card.append(link);
+  const details=document.createElement("p");details.textContent=item.details;card.append(details);
+  if(item.ai_summary||item.ai_suggested_fix){const ai=document.createElement("div");ai.className="ai";const label=document.createElement("strong");label.textContent="AI investigation";const summary=document.createElement("p");summary.textContent=item.ai_summary||"No diagnosis available.";const fix=document.createElement("p");fix.textContent="Suggested next step: "+(item.ai_suggested_fix||"Reproduce manually.");ai.append(label,summary,fix);card.append(ai);}
+  const controls=document.createElement("div");controls.className="toolbar";
+  const select=document.createElement("select");select.setAttribute("aria-label","Change status for "+item.title);
+  for(const state of ["open","investigating","fixed","dismissed"]){const option=document.createElement("option");option.value=state;option.textContent=state;option.selected=item.status===state;select.append(option);}
+  select.addEventListener("change",async()=>{select.disabled=true;const patch={status:select.value,resolved_at:select.value==="fixed"||select.value==="dismissed"?new Date().toISOString():null};const {error}=await db.from("site_doctor_issues").update(patch).eq("id",item.id);if(error){message("Could not update issue: "+error.message);select.disabled=false;return;}item.status=patch.status;item.resolved_at=patch.resolved_at;renderIssues();});
+  controls.append(select);card.append(controls);target.append(card);
+ }
+}
+async function loadData(){
+ $("refresh").disabled=true;message("Loading owner-only Site Doctor records…");
+ try{
+  const [issues,runs]=await Promise.all([
+   db.from("site_doctor_issues").select("*").order("last_seen",{ascending:false}).limit(200),
+   db.from("site_doctor_runs").select("*").order("started_at",{ascending:false}).limit(12)
+  ]);
+  if(issues.error)throw issues.error;if(runs.error)throw runs.error;
+  allIssues=issues.data||[];
+  const open=allIssues.filter(x=>x.status==="open"||x.status==="investigating");
+  $("openCount").textContent=String(open.length);
+  $("errorCount").textContent=String(open.filter(x=>x.severity==="critical"||x.severity==="error").length);
+  $("lastScan").textContent=runs.data?.[0]?safeDate(runs.data[0].completed_at||runs.data[0].started_at):"Not yet run";
+  $("pagesChecked").textContent=runs.data?.[0]?String(runs.data[0].pages_checked):"—";
+  renderIssues();
+  const runTarget=$("runs");runTarget.replaceChildren();
+  if(!runs.data?.length){const p=document.createElement("p");p.textContent="No automated scan has been recorded yet.";runTarget.append(p);}
+  for(const run of runs.data||[]){const row=document.createElement("article");row.className="run";const h=document.createElement("strong");h.textContent=safeDate(run.started_at)+" · "+run.status;const p=document.createElement("p");p.textContent=run.pages_checked+" pages checked · "+run.issue_count+" findings";row.append(h,p);runTarget.append(row);}
+  message("Dashboard refreshed. "+allIssues.length+" stored finding(s).");
+ }catch(error){message("Could not load Site Doctor data: "+(error.message||String(error)));}
+ finally{$("refresh").disabled=false;}
+}
+$("loginForm").addEventListener("submit",async event=>{event.preventDefault();$("loginButton").disabled=true;try{const {error}=await db.auth.signInWithPassword({email:$("email").value,password:$("password").value});if(error)throw error;await showDashboard();}catch(error){message(error.message||"Sign-in failed.");}finally{$("loginButton").disabled=false;}});
+$("refresh").addEventListener("click",loadData);
+$("logout").addEventListener("click",async()=>{await db.auth.signOut();$("dashboard").hidden=true;$("login").hidden=false;message("Signed out.");});
+$("search").addEventListener("input",renderIssues);$("statusFilter").addEventListener("change",renderIssues);
+(async()=>{if(!db){message("Supabase authentication did not load.");return;}try{await showDashboard();}catch(error){$("login").hidden=false;$("dashboard").hidden=true;message(error.message||"Owner verification failed.");}})();
+</script>
+</body></html>

@@ -139,6 +139,9 @@ jobs:
           print(f"Validated {len(files)} standalone JavaScript files.")
           PY
 
+      - name: Validate Site Doctor browser scanner
+        run: node --check tools/site-doctor.mjs
+
       - name: Validate JSON data files
         shell: bash
         run: |
