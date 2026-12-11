@@ -1,0 +1,14 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.gotgames.mobile",
+      "sha256_cert_fingerprints": [
+        "17:F3:14:F7:50:41:74:52:CA:78:4D:1C:3F:7A:7E:DE:13:E5:C9:70:89:8D:01:92:64:62:1B:7B:15:5E:A9:9D"
+      ]
+    }
+  }
+]
