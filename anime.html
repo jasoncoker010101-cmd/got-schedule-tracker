@@ -2391,23 +2391,16 @@ input,select,textarea{accent-color:var(--got-gold)}
       if (match) return match;
     }
 
-    if (aliases.some(alias =>
-      alias === "attack on titan" ||
-      alias === "shingeki no kyojin" ||
-      alias.startsWith("attack on titan ") ||
-      alias.startsWith("shingeki no kyojin ")
-    )) {
-      // Search both canonical database titles. A long AniList season title
-      // such as "Attack on Titan Final Season Part 2" may not include the
-      // shorter title used by the saved reaction-link rows.
-      for (const alternateTitle of ["attack on titan", "shingeki no kyojin"]) {
-        const links = episodeLinksBySeason.get(`${alternateTitle}|${seasonKey}`) || [];
-        const match = links.find(link => {
-          const start = Number(link.episode_start);
-          const end = Number(link.episode_end);
-
-          return episode >= start && episode <= end;
-        });
+    // If AniList gives a franchise card without an explicit season, its
+    // first episodes still correspond to Season 1 in G.O.T's link table.
+    // Resolve that first-season range before falling back to a YouTube search.
+    if (seasonKey === "overall") {
+      for (const alias of aliases) {
+        const firstSeasonLinks = episodeLinksBySeason.get(`${alias}|1`) || [];
+        const match = firstSeasonLinks.find(link =>
+          episode >= Number(link.episode_start) &&
+          episode <= Number(link.episode_end)
+        );
         if (match) return match;
       }
     }
@@ -2529,6 +2522,17 @@ input,select,textarea{accent-color:var(--got-gold)}
     // title used by G.O.T's saved reaction links and watch-history rows.
     if (normalized.some(alias => alias.includes("jujutsu kaisen"))) {
       normalized.push(normalizeTitle("Jujutsu Kaisen"));
+    }
+
+    // Attack on Titan cards are sometimes returned under season-specific
+    // AniList titles. Always include both canonical names used by the link table.
+    if (normalized.some(alias =>
+      alias.includes("attack on titan") || alias.includes("shingeki no kyojin")
+    )) {
+      normalized.push(
+        normalizeTitle("Attack on Titan"),
+        normalizeTitle("Shingeki no Kyojin")
+      );
     }
 
     // Every Demon Slayer arc should also match the canonical title stored
