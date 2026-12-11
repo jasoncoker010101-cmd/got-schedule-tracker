@@ -236,7 +236,7 @@ input,select,textarea{accent-color:var(--got-gold)}
  </section>
  <section class="panel" id="youtubeAutoScanPanel" aria-labelledby="youtubeAutoScanTitle" style="margin:22px 0;border-color:rgba(242,189,85,.3)">
   <h2 id="youtubeAutoScanTitle">Latest YouTube Upload Scanner</h2>
-  <p class="muted">Test the automatic checker against the channel's 10 newest uploads and FirstWatchers catalogue. Test mode does not save anything to the review queue or publish episode links.</p>
+  <p class="muted">Test the automatic checker against the channel's newest uploads and FirstWatchers catalogue. It compares anime titles and aliases across AniList and Kitsu (plus MyAnimeList when configured), reads YouTube descriptions, separates season/part labels from episode numbers, and checks playlist/catalogue relationships. Uncertain or non-episode matches stay visible for review. Test mode does not save anything or publish links.</p>
   <div class="row"><button type="button" id="runYoutubeTestScan">Run test scan</button><span class="muted" id="youtubeTestScanStatus" role="status" aria-live="polite">Ready · owner sign-in required</span></div>
   <div id="youtubeTestScanResults" class="report" hidden aria-live="polite"></div>
  </section>
@@ -1962,7 +1962,9 @@ async function runPlaylistAudit(event){
    tr.append(pos,ep,title,statusCell);tbody.append(tr);
   }
   table.append(tbody);wrap.append(table);results.append(wrap);
-  message.textContent="Audit complete for "+(data.anime_title||"the selected anime")+". "+eligibleMissing.length+" verified match(es) are eligible to add, including high-confidence season matches inferred from nearby playlist episodes. "+uncertainInferred+" uncertain match(es) remain for manual review.";
+  const identityEvidence=data.identity_check||{};
+  const identityMessage=identityEvidence.note?" Anime identity: "+identityEvidence.note:"";
+  message.textContent="Audit complete for "+(data.anime_title||"the selected anime")+". "+eligibleMissing.length+" verified match(es) are eligible to add, including high-confidence season matches inferred from AniList relations or nearby playlist episodes. "+uncertainInferred+" uncertain match(es) remain for manual review."+identityMessage;
   await loadPlaylistReviewQueue();
  }catch(error){
   $("playlistAuditApply").hidden=true;
@@ -2084,6 +2086,63 @@ function renderPlaylistReviewQueue(){
   const note=document.createElement("p");note.textContent=item.review_note||"Episode details detected. Confirm the season and episode before publishing.";
   const state=document.createElement("div");state.className="review-state-note";state.textContent=duplicate?"DUPLICATE WARNING · "+duplicate:verified?"VERIFIED MATCH · eligible for bulk approval":"MANUAL CHECK · confirm anime, season, episode, and confidence before approving";
   const fields=document.createElement("div");fields.className="review-fields";
+  let identityBox=null;
+  if(!item.anilist_id||Number(item.confidence||0)<90){
+   identityBox=document.createElement("div");identityBox.className="review-fields";identityBox.style.marginTop="10px";
+   const titleLabel=document.createElement("label");titleLabel.style.flex="2 1 220px";titleLabel.textContent="Anime title / catalogue search";
+   const titleInput=document.createElement("input");titleInput.type="search";titleInput.value=item.anime_title||"";titleInput.placeholder="Search the anime title";titleLabel.append(titleInput);
+   const idLabel=document.createElement("label");idLabel.textContent="AniList ID (optional)";
+   const idInput=document.createElement("input");idInput.type="number";idInput.min="1";idInput.step="1";idInput.placeholder="AniList ID";idInput.value=item.anilist_id||"";idLabel.append(idInput);
+   const searchButton=document.createElement("button");searchButton.type="button";searchButton.className="secondary";searchButton.textContent="Search AniList";
+   const matchSelect=document.createElement("select");matchSelect.hidden=true;matchSelect.setAttribute("aria-label","Choose the matching anime");
+   const saveIdentity=document.createElement("button");saveIdentity.type="button";saveIdentity.textContent="Confirm anime match";
+   const identityStatus=document.createElement("span");identityStatus.className="muted";identityStatus.setAttribute("role","status");
+   const choicesById=new Map();
+   searchButton.addEventListener("click",async()=>{
+    const searchTitle=titleInput.value.trim();
+    if(searchTitle.length<2){identityStatus.textContent="Enter an anime title to search.";return;}
+    searchButton.disabled=true;searchButton.textContent="Searching…";identityStatus.textContent="Searching AniList candidates…";matchSelect.replaceChildren();choicesById.clear();matchSelect.hidden=true;
+    try{
+     const lookup=await resolveAniListTitle(searchTitle);
+     const candidates=lookup.exact.length?lookup.exact:lookup.results;
+     for(const candidate of candidates){
+      const candidateTitle=candidate.title?.english||candidate.title?.romaji||candidate.title?.native||"Untitled anime";
+      const label=[candidateTitle,candidate.title?.romaji,candidate.seasonYear,candidate.format].filter(Boolean).join(" · ");
+      choicesById.set(String(candidate.id),{id:Number(candidate.id),title:candidateTitle});
+      matchSelect.append(new Option(label+" · AniList #"+candidate.id,String(candidate.id)));
+     }
+     if(candidates.length){
+      matchSelect.hidden=false;
+      if(lookup.exact.length===1)matchSelect.value=String(lookup.exact[0].id);
+      identityStatus.textContent=lookup.exact.length===1?"One exact AniList title match found. Review it and confirm.":"Several candidates found. Choose the correct anime before saving.";
+     }else identityStatus.textContent="No AniList candidates found. You can enter an AniList ID manually if you have verified it.";
+    }catch(error){identityStatus.textContent="Anime search failed: "+(error?.message||String(error));}
+    finally{searchButton.disabled=false;searchButton.textContent="Search AniList";}
+   });
+   titleInput.addEventListener("input",()=>{matchSelect.value="";idInput.value="";});
+   matchSelect.addEventListener("change",()=>{
+    const choice=choicesById.get(matchSelect.value);
+    if(choice){titleInput.value=choice.title;idInput.value=String(choice.id);}
+   });
+   saveIdentity.addEventListener("click",async()=>{
+    const choice=choicesById.get(matchSelect.value);
+    const animeName=choice?.title||titleInput.value.trim(),id=Number(choice?.id||idInput.value);
+    if(!animeName||!Number.isInteger(id)||id<1){identityStatus.textContent="Choose an anime result or enter a valid AniList ID.";return;}
+    saveIdentity.disabled=true;saveIdentity.textContent="Saving…";
+    try{
+     const {data,error}=await db.from("got_anime_pending_episode_links")
+      .update({anime_title:animeName,anilist_id:id,confidence:95,review_note:"Anime identity manually confirmed by the owner using the AniList catalogue."})
+      .eq("id",item.id).in("status",["pending","needs_checking"]).select("*").maybeSingle();
+     if(error)throw error;
+     if(!data)throw new Error("This review item is no longer pending.");
+     const index=currentPlaylistReviewRows.findIndex(row=>Number(row.id)===Number(item.id));
+     if(index>=0)currentPlaylistReviewRows[index]={...currentPlaylistReviewRows[index],...data};
+     selectedPlaylistReviewIds.delete(Number(item.id));
+     renderPlaylistReviewQueue();
+    }catch(error){identityStatus.textContent="Could not save anime match: "+(error?.message||String(error));saveIdentity.disabled=false;saveIdentity.textContent="Confirm anime match";}
+   });
+   identityBox.append(titleLabel,idLabel,searchButton,matchSelect,saveIdentity,identityStatus);
+  }
   const seasonLabel=document.createElement("label");seasonLabel.textContent="Season";
   const season=document.createElement("input");season.type="number";season.min="1";season.step="1";season.placeholder="Season";season.value=item.season_number??"";seasonLabel.append(season);
   const episodeLabel=document.createElement("label");episodeLabel.textContent="Episode";
@@ -2115,7 +2174,7 @@ function renderPlaylistReviewQueue(){
     await loadPlaylistReviewQueue();health().catch(error=>console.warn("Dashboard health refresh failed after playlist review action:",error));
    }catch(error){$("playlistReviewMessage").textContent="Could not delete review item: "+(error?.message||String(error));del.disabled=false;del.textContent="Delete";}
   });
-  actions.append(add,del);card.append(top,meta,note,state,fields,actions);root.append(card);
+  actions.append(add,del);card.append(top,meta,note,state);if(identityBox)card.append(identityBox);card.append(fields,actions);root.append(card);
  }
  updateReviewBulkControls(rows);
 }
@@ -2295,7 +2354,16 @@ async function runYoutubeTestScan(){
   if(samples.length){
    const heading=document.createElement("h3");heading.textContent="Detected episode candidates";results.append(heading);
    const list=document.createElement("ul");
-   for(const item of samples){const li=document.createElement("li");li.textContent=[item.anime_title,item.season_number?"S"+item.season_number:null,item.episode_start?"E"+item.episode_start+(item.episode_end&&item.episode_end!==item.episode_start?"–"+item.episode_end:""):null,item.video_title].filter(Boolean).join(" · ");list.append(li);}
+   for(const item of samples){
+    const li=document.createElement("li");
+    const range=item.episode_start?"E"+item.episode_start+(item.episode_end&&item.episode_end!==item.episode_start?"–"+item.episode_end:""):"Episode not detected";
+    const providers=Array.isArray(item.identity_sources)&&item.identity_sources.length?item.identity_sources.join(" + "):"No confirmed provider";
+    const identityScore=Number(item.identity_confidence||0);
+    li.textContent=[item.anime_title,item.anilist_id?"AniList #"+item.anilist_id:null,item.season_number?"S"+item.season_number:"Season unresolved",range,item.status,providers,identityScore?identityScore+"% identity confidence":null,item.video_title].filter(Boolean).join(" · ");
+    const detail=item.review_note||item.identity_note;
+    if(detail){const note=document.createElement("small");note.style.display="block";note.style.opacity=".8";note.style.margin="4px 0 9px";note.textContent=detail;li.append(document.createElement("br"),note);}
+    list.append(li);
+   }
    results.append(list);
   }else{const empty=document.createElement("p");empty.textContent="No episode candidates were detected in this scan.";results.append(empty);}
   const warnings=Array.isArray(data.warnings)?data.warnings:[];

@@ -53,14 +53,21 @@ function extractSeasonNumber(text: string): number | null {
   // Anime parts map directly to the matching season slot in the tracker:
   // Part 1 / Part I -> Season 1, Part 7 / Part VII -> Season 7.
   // An explicit SEASON/S label takes precedence if both are present.
-  const match = text.match(/\bSEASON\s*(\d{1,2})\b|\bS(\d{1,2})\s*(?=\b|[-|:])|\bPART\s*(\d{1,2}|[IVXLCDM]{1,8})\b/i);
-  if (!match) return null;
-  const raw = match[1] ?? match[2] ?? match[3];
+  const explicit = text.match(/\bSEASON\s*(\d{1,2})\b|\bS(\d{1,2})(?=\s*E(?:P)?\.?\s*\d{1,3}|\s*(?:\b|[-|:]))/i);
+  const part = text.match(/\bPART\s*(\d{1,2}|[IVXLCDM]{1,8})\b/i);
+  const raw = explicit?.[1] ?? explicit?.[2] ?? part?.[1];
+  if (!raw) return null;
   const number = /^\d+$/.test(raw) ? Number(raw) : romanToNumber(raw);
   return number != null && Number.isInteger(number) && number >= 1 && number <= 20 ? number : null;
 }
 
 function extractEpisodeRange(text: string): { start: number; end: number } | null {
+  const compact = text.match(/\bS\d{1,2}\s*E(?:P)?\.?\s*(\d{1,3})(?:\s*(?:-|–|—|TO|THROUGH)\s*(?:E(?:P)?\.?\s*)?(\d{1,3}))?\b/i);
+  if (compact) {
+    const start = Number(compact[1]), end = Number(compact[2] ?? compact[1]);
+    if (Number.isInteger(start) && Number.isInteger(end) && start >= 1 && end >= start && end - start <= 20) return { start, end };
+    return null;
+  }
   const forward = /\b(?:EPISODES?|EPS?\.?|E)\s*#?\s*(\d{1,3})(?:\s*(?:-|–|—|TO|THROUGH|&|AND)\s*(?:(?:EPISODES?|EPS?\.?)\s*)?#?\s*(\d{1,3}))?\b/i;
   const reverse = /\b(\d{1,3})\s*(?:-|–|—|TO|THROUGH)\s*(\d{1,3})\s*(?:EPISODES?|EPS?\.?)\b/i;
   const match = text.match(forward) ?? text.match(reverse);
@@ -69,6 +76,183 @@ function extractEpisodeRange(text: string): { start: number; end: number } | nul
   if (!Number.isInteger(start) || !Number.isInteger(end) || start < 1 || end < start || end - start > 20) return null;
   if (match[2] && /&|\bAND\b/i.test(match[0]) && end !== start + 1) return null;
   return { start, end };
+}
+
+
+type SelectedAnimeVerification = {
+  status: "confirmed" | "ambiguous" | "unverified";
+  conflict: boolean;
+  confidence: number;
+  sources: string[];
+  format: string | null;
+  episodes: number | null;
+  seriesPartNumber: number | null;
+  hasPrequel: boolean;
+  note: string;
+};
+
+function normalizeAnimeName(value: string): string {
+  return value.toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "")
+    .replace(/&/g, " and ").replace(/[^a-z0-9]+/g, " ").trim().replace(/\s+/g, " ");
+}
+
+function animeNameSimilarity(query: string, names: string[]): number {
+  const q = normalizeAnimeName(query);
+  if (!q) return 0;
+  const qTokens = new Set(q.split(" ").filter((x) => x.length > 1));
+  let best = 0;
+  for (const value of names) {
+    const name = normalizeAnimeName(value);
+    if (!name) continue;
+    if (name === q) return 1;
+    if (name.startsWith(q + " ") || name.startsWith(q + ":")) best = Math.max(best, 0.94);
+    else if (q.startsWith(name + " ") || q.startsWith(name + ":")) best = Math.max(best, 0.92);
+    else {
+      const tokens = new Set(name.split(" ").filter((x) => x.length > 1));
+      const overlap = [...qTokens].filter((x) => tokens.has(x)).length;
+      const recall = overlap / Math.max(1, qTokens.size);
+      const precision = overlap / Math.max(1, tokens.size);
+      if (recall >= 0.8 && precision >= 0.65) best = Math.max(best, 0.82 + 0.14 * (2 * overlap / Math.max(1, qTokens.size + tokens.size)));
+    }
+  }
+  return best;
+}
+
+async function fetchIdentityJson(url: string, init: RequestInit = {}): Promise<any> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 7500);
+  try {
+    const response = await fetch(url, { ...init, signal: controller.signal });
+    if (!response.ok) throw new Error("HTTP " + response.status);
+    return await response.json();
+  } finally { clearTimeout(timer); }
+}
+
+
+async function getAniListSeriesPartNumber(media: any): Promise<number | null> {
+  if (media?.format !== "TV" || !Number.isInteger(Number(media?.id))) return null;
+  const query = `query ($id: Int!) {
+    Media(id: $id, type: ANIME) {
+      id format
+      relations { edges { relationType node { id format } } }
+    }
+  }`;
+  let current = media, partNumber = 1;
+  const seen = new Set<number>([Number(media.id)]);
+  for (let depth = 0; depth < 7; depth++) {
+    const prequels = (current?.relations?.edges ?? []).filter((edge: any) =>
+      edge?.relationType === "PREQUEL" &&
+      Number.isInteger(Number(edge?.node?.id)) &&
+      edge?.node?.format === "TV"
+    );
+    if (!prequels.length) return partNumber;
+    if (prequels.length !== 1) return null;
+    const previousId = Number(prequels[0].node.id);
+    if (seen.has(previousId)) return null;
+    seen.add(previousId);
+    const payload = await fetchIdentityJson("https://graphql.anilist.co", {
+      method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify({ query, variables: { id: previousId } }),
+    });
+    const previous = payload?.data?.Media;
+    if (!previous || previous.format !== "TV") return null;
+    current = previous;
+    partNumber++;
+  }
+  return null;
+}
+
+function cleanSelectedAnimeTitle(value: string): string {
+  return value
+    .replace(/\bS\d{1,2}\s*E(?:P)?\.?\s*\d{1,3}(?:\s*(?:-|–|—|TO|THROUGH)\s*\d{1,3})?/gi, " ")
+    .replace(/\b(?:SEASON|PART)\s*(?:\d{1,2}|[IVXLCDM]{1,8})\b/gi, " ")
+    .replace(/\b(?:EPISODES?|EPS?\.?|EP|E)\s*#?\s*\d{1,3}(?:\s*(?:-|–|—|TO|THROUGH|&|AND)\s*\d{1,3})?/gi, " ")
+    .replace(/[\s:|–—-]+$/g, "").replace(/\s+/g, " ").trim();
+}
+
+async function verifySelectedAnime(animeTitle: string, anilistId: number): Promise<SelectedAnimeVerification> {
+  const identityQuery = cleanSelectedAnimeTitle(animeTitle) || animeTitle;
+  const anilistQuery = `query ($id: Int!) {
+    Media(id: $id, type: ANIME) {
+      id title { english romaji native } synonyms format episodes
+      relations { edges { relationType node { id format } } }
+    }
+  }`;
+  const kitsuUrl = "https://kitsu.io/api/edge/anime?" +
+    new URLSearchParams({ "filter[text]": identityQuery, "page[limit]": "12" }).toString();
+  const malClientId = Deno.env.get("MAL_CLIENT_ID");
+  const malUrl = "https://api.myanimelist.net/v2/anime?" +
+    new URLSearchParams({ q: identityQuery, limit: "10", fields: "id,title,alternative_titles" }).toString();
+
+  const tasks: Promise<any>[] = [
+    fetchIdentityJson("https://graphql.anilist.co", {
+      method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify({ query: anilistQuery, variables: { id: anilistId } }),
+    }),
+    fetchIdentityJson(kitsuUrl, { headers: { Accept: "application/vnd.api+json", "User-Agent": "GOTGamesAnimeResolver/1.0" } }),
+  ];
+  if (malClientId) tasks.push(fetchIdentityJson(malUrl, { headers: { "X-MAL-CLIENT-ID": malClientId } }));
+
+  const settled = await Promise.allSettled(tasks);
+  const sources: string[] = [];
+  const failures: string[] = [];
+  const ani = settled[0].status === "fulfilled" ? settled[0].value?.data?.Media : null;
+  const kitsuRows = settled[1].status === "fulfilled" ? settled[1].value?.data ?? [] : [];
+  const malRows = settled[2]?.status === "fulfilled" ? settled[2].value?.data ?? [] : [];
+
+  if (settled[0].status === "rejected") failures.push("AniList unavailable");
+  if (settled[1].status === "rejected") failures.push("Kitsu unavailable");
+  if (malClientId && settled[2]?.status === "rejected") failures.push("MyAnimeList unavailable");
+
+  if (!ani || Number(ani.id) !== anilistId) {
+    return {
+      status: "unverified", conflict: false, confidence: 0, sources,
+      format: null, episodes: null, seriesPartNumber: null, hasPrequel: false,
+      note: failures.join(" · ") || "AniList did not return the selected anime ID; the owner-selected ID was retained.",
+    };
+  }
+
+  const aniNames = [
+    ani.title?.english, ani.title?.romaji, ani.title?.native,
+    ...(Array.isArray(ani.synonyms) ? ani.synonyms : []),
+  ].filter((x): x is string => typeof x === "string" && x.length > 0);
+  const titleScore = animeNameSimilarity(identityQuery, aniNames);
+  sources.push("AniList");
+  const kitsuScore = Math.max(0, ...kitsuRows.map((item: any) => {
+    const attrs = item?.attributes ?? {};
+    const names = [attrs.canonicalTitle, ...Object.values(attrs.titles ?? {}), ...(attrs.abbreviatedTitles ?? [])]
+      .filter((x): x is string => typeof x === "string");
+    return animeNameSimilarity(aniNames[0] ?? animeTitle, names);
+  }));
+  if (kitsuScore >= 0.90) sources.push("Kitsu");
+  const malScore = Math.max(0, ...malRows.map((row: any) => {
+    const node = row.node ?? row, alt = node.alternative_titles ?? {};
+    return animeNameSimilarity(aniNames[0] ?? animeTitle, [node.title, alt.en, alt.ja, ...(alt.synonyms ?? [])].filter(Boolean));
+  }));
+  if (malScore >= 0.90) sources.push("MyAnimeList");
+
+  const conflict = titleScore < 0.72;
+  const ambiguous = titleScore >= 0.72 && titleScore < 0.88;
+  const status: SelectedAnimeVerification["status"] = conflict ? "ambiguous" : ambiguous ? "ambiguous" : "confirmed";
+  const seriesPartNumber = status === "confirmed" && ani.format === "TV"
+    ? await getAniListSeriesPartNumber(ani).catch(() => null)
+    : null;
+  const note = conflict
+    ? "The selected AniList ID belongs to " + (ani.title?.english || ani.title?.romaji || "a different anime") +
+      ", which does not match the selected anime title. Automatic adding is blocked."
+    : ambiguous
+      ? "AniList returned the selected ID, but its title is not a strong match for the selected name. Check the anime identity."
+      : "Selected anime confirmed by " + sources.join(" + ") + " (" + Math.round(titleScore * 100) + "% title match)." +
+        (failures.length ? " " + failures.join(" · ") : "");
+
+  return {
+    status, conflict, confidence: conflict ? 40 : ambiguous ? 75 : (sources.length > 1 ? 99 : 94),
+    sources, format: ani.format ?? null,
+    episodes: Number.isInteger(Number(ani.episodes)) ? Number(ani.episodes) : null,
+    seriesPartNumber,
+    hasPrequel: (ani.relations?.edges ?? []).some((edge: any) => edge?.relationType === "PREQUEL" && edge?.node?.id),
+    note,
+  };
 }
 
 function parseEpisode(title: string, description = "") {
@@ -326,6 +510,7 @@ const handler = withSupabase({ auth: "user" }, async (req, ctx) => {
     if (!animeTitle || !Number.isInteger(anilistId) || anilistId < 1) {
       return json({ success: false, error: "Enter the anime title and AniList ID." }, 400);
     }
+    const identityCheck = await verifySelectedAnime(animeTitle, anilistId);
 
     const { data: existing, error: dbError } = await ctx.supabaseAdmin
       .from("got_anime_episode_links")
@@ -359,8 +544,14 @@ const handler = withSupabase({ auth: "user" }, async (req, ctx) => {
       const existingVideo = item.videoId ? byVideoId.get(item.videoId) : null;
       const nonEpisodeContent = isNonEpisodeContent(item.title);
       const parsed = nonEpisodeContent ? null : parseEpisode(item.title, item.description);
+      const catalogSeason = parsed && parsed.season == null && !seasonOneConfirmed &&
+        identityCheck.status === "confirmed"
+        ? (identityCheck.seriesPartNumber ??
+          (identityCheck.format === "TV" && identityCheck.hasPrequel === false &&
+           identityCheck.episodes !== null && parsed.end <= identityCheck.episodes ? 1 : null))
+        : null;
       const identitySeason = parsed && parsed.season == null
-        ? (seasonOneConfirmed ? 1 : inferSeasonFromAnimeIdentity(animeTitle, parsed.start))
+        ? (seasonOneConfirmed ? 1 : inferSeasonFromAnimeIdentity(animeTitle, parsed.start) ?? catalogSeason)
         : null;
       let season = nonEpisodeContent ? null : (parsed?.season ?? identitySeason ?? (existingVideo?.season_number != null ? Number(existingVideo.season_number) : null));
       let seasonInferred = identitySeason != null;
@@ -391,7 +582,10 @@ const handler = withSupabase({ auth: "user" }, async (req, ctx) => {
           ? "Episode number found, but the season could not be confirmed."
           : "Could not reliably detect an episode number from this title.";
       let cataloguedLinkId: number | null = null;
-      if (existingVideo) {
+      if (identityCheck.status !== "confirmed") {
+        status = "needs_review";
+        note = identityCheck.note;
+      } else if (existingVideo) {
         status = "already_matched";
         note = "This exact YouTube video is already saved in the reaction-link database.";
         if (parsed && existingVideo.episode_start != null &&
@@ -416,7 +610,11 @@ const handler = withSupabase({ auth: "user" }, async (req, ctx) => {
           note = seasonFromAnimeIdentity
             ? (seasonOneConfirmed
                 ? "Likely missing reaction link. Season 1 was confirmed by your required playlist answer."
-                : "Likely missing reaction link. Season 1 was confirmed from the selected Chainsaw Man series entry.")
+                : identityCheck.seriesPartNumber !== null
+                  ? "Likely missing reaction link. AniList's TV prequel chain identifies this as Part/Season " + identityCheck.seriesPartNumber + "."
+                  : catalogSeason === 1
+                    ? "Likely missing reaction link. AniList metadata identifies a TV entry with no listed prequel and an episode count covering this range."
+                    : "Likely missing reaction link. Season 1 was confirmed from the selected Chainsaw Man series entry.")
             : seasonInferred
               ? "Likely missing reaction link. Season confirmed by matching episode progression against nearby saved playlist anchors."
               : "Likely missing reaction link. Season was detected explicitly in the video title.";
@@ -554,6 +752,7 @@ const handler = withSupabase({ auth: "user" }, async (req, ctx) => {
         anilist_id: anilistId,
         playlist_id: playlistId,
         counts,
+        identity_check: identityCheck,
         added,
         skipped,
         added_count: added.length,
@@ -561,7 +760,7 @@ const handler = withSupabase({ auth: "user" }, async (req, ctx) => {
         inferred_seasons_excluded: results.filter((x) => x.season_inferred === true && x.season_inference_confident !== true && x.episode_start != null).length,
       });
     }
-    return json({ success: true, action: "scan", anime_title: animeTitle, anilist_id: anilistId, playlist_id: playlistId, counts, items: results });
+    return json({ success: true, action: "scan", anime_title: animeTitle, anilist_id: anilistId, playlist_id: playlistId, identity_check: identityCheck, counts, items: results });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Unknown playlist audit error.";
     console.error("audit-youtube-playlist failed:", message);
