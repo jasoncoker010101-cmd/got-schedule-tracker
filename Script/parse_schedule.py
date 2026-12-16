@@ -115,8 +115,8 @@ def parse_image(path, posted):
         raise ValueError("The posting timestamp needs a timezone")
     im = Image.open(path).convert("RGB")
     s = im.width / 1152
-    # The compact Community flyer is square (the current export is 1013 px).
-    # Use its dedicated time/title columns instead of the older landscape grid.
+    # Compact Community flyers use a square layout with separate time/title columns.
+    # Keep the time crop clear of the show thumbnail, which confuses OCR on dark rows.
     square_layout = 900 <= im.width <= 1100 and im.height >= im.width * 0.9
     boxes = day_boxes(im, s)
     if len(boxes) != 7:
@@ -148,7 +148,7 @@ def parse_image(path, posted):
         for r in range(rows):
             yc = y0 + (r + 0.5) * (y1 - y0 + 1) / rows
             if square_layout:
-                time_crop = im.crop((int(160 * s), int(yc - 16 * s), int(270 * s), int(yc + 16 * s)))
+                time_crop = im.crop((int(190 * s), int(yc - 16 * s), int(270 * s), int(yc + 16 * s)))
                 title_crop = im.crop((int(270 * s), int(yc - 18 * s), int(1000 * s), int(yc + 18 * s)))
                 t = ocr(time_crop, 7, "0123456789:", 8)
                 title = ocr(title_crop, 7, None, 7)
