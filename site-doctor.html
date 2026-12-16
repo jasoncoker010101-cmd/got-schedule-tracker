@@ -128,6 +128,55 @@ button.ghost{background:transparent}
 .chat-message-body .message-copy-btn:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
 @media(max-width:1100px){.provider-strip{min-height:38px;padding:5px 10px}.chat-log{padding:15px 12px 12px;gap:15px}.chat-message-body{max-width:94%;padding:12px 13px}.chat-message.user .chat-message-body{max-width:88%}}
 
+
+/* ChatGPT-inspired neutral chat layout. */
+:root{color-scheme:dark;--bg:#212121;--panel:#171717;--line:#343434;--ink:#ececec;--muted:#a1a1a1;--gold:#ececec;--cyan:#d4d4d4}
+body{background:#212121;color:#ececec;font-family:ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+button{border-color:#414141;border-radius:10px;background:#2f2f2f;color:#ececec;font-weight:500}
+button.primary{background:#2f2f2f;border-color:#505050;color:#f5f5f5}
+button.primary:hover,.quick-prompts button:hover{background:#3a3a3a;border-color:#606060}
+#login{background:#171717;border-color:#3a3a3a;box-shadow:none}
+.chat-topbar{height:56px;flex-basis:56px;background:#212121;border-bottom:1px solid #303030;backdrop-filter:none}
+.chat-brand-mark{background:#303030;color:#f0f0f0;border:1px solid #484848;border-radius:50%}
+.chat-brand strong{font:600 1rem ui-sans-serif,system-ui,sans-serif}
+.chat-brand small{color:#a1a1a1}
+.chat-layout{grid-template-columns:260px minmax(0,1fr);max-width:none}
+.chat-sidebar{background:#171717;border-right:1px solid #303030;padding:16px 12px;gap:18px}
+.chat-sidebar .new-chat{background:transparent;border-color:#414141;color:#ededed}
+.chat-sidebar .new-chat:hover{background:#292929}
+.sidebar-section-title{color:#9b9b9b;letter-spacing:.06em;font-size:.7rem}
+.source-row{color:#d4d4d4}.source-row small,.sidebar-note{color:#999}
+.source-dot{background:#a3a3a3;box-shadow:none}
+.sidebar-links a{color:#c5c5c5}.sidebar-links a:hover{color:#fff}
+.chat-main{background:#212121}
+.chat-welcome{width:min(760px,calc(100% - 40px));padding:28px 0 10px}
+.chat-welcome h1{font:600 clamp(1.8rem,4vw,2.2rem) ui-sans-serif,system-ui,sans-serif;letter-spacing:-.04em}
+.chat-welcome p{color:#a1a1a1}
+.quick-prompts button{background:#2a2a2a;border:1px solid #414141;color:#e5e5e5;border-radius:14px}
+.chat-log{padding:28px 18px 18px;gap:24px}
+.chat-message{width:min(760px,100%)}
+.chat-message-body{max-width:100%;padding:0;border:0;background:transparent;box-shadow:none}
+.chat-message-body strong{display:none}
+.chat-message.user .chat-message-body{max-width:min(82%,680px);padding:11px 16px;background:#303030;border:0;border-radius:20px}
+.chat-message.user .chat-message-body p{color:#ececec}
+.chat-message.assistant .chat-message-body{max-width:100%;padding:2px 0 8px}
+.chat-message.assistant .chat-message-body p{color:#ececec;line-height:1.75}
+.chat-message-body h3{color:#ececec;font:600 1rem ui-sans-serif,system-ui,sans-serif}
+.chat-message-body code{background:#2f2f2f;border-color:#454545}
+.chat-message-body pre{background:#171717;border-color:#414141}
+.chat-message-body .message-copy-btn{background:transparent;border-color:#414141;color:#bdbdbd}
+.chat-message-body .message-copy-btn:hover{background:#303030;border-color:#666;color:#fff}
+.chat-composer-wrap{background:linear-gradient(180deg,rgba(33,33,33,0),#212121 18%);padding-bottom:max(18px,env(safe-area-inset-bottom))}
+.chat-composer{width:min(760px,100%);background:#303030;border:1px solid #505050;border-radius:24px;box-shadow:none;padding:10px 12px 10px 18px}
+.chat-composer:focus-within{border-color:#777;box-shadow:0 0 0 1px #555}
+.chat-composer textarea{color:#f5f5f5}
+.chat-composer textarea::placeholder{color:#a0a0a0}
+.chat-composer button{background:#f0f0f0;color:#171717;border:0;border-radius:50%;width:36px;height:36px;flex-basis:36px}
+.composer-footnote{color:#999}
+.provider-strip{background:#212121;border-bottom-color:#303030;min-height:34px;padding:4px 16px}
+.provider-chip{background:transparent;border-color:#414141;color:#ccc}
+.provider-chip small{color:#999}
+@media(max-width:1100px){.chat-layout{grid-template-columns:minmax(0,1fr)}.chat-sidebar{display:none}.chat-topbar{background:#212121}.chat-composer-wrap{padding:8px 10px calc(18px + env(safe-area-inset-bottom))}.chat-message-body{max-width:100%;padding:0}.chat-message.user .chat-message-body{max-width:88%}}
 </style>
 <script src="/pwa.js" defer></script>
 </head>
@@ -136,16 +185,9 @@ button.ghost{background:transparent}
  <section id="login" class="panel">
   <div class="chat-brand-mark">G</div>
   <h2>Welcome to Site Doctor</h2>
-  <p>Sign in with your owner password. We'll send a one-time verification code before opening your private project assistant.</p>
+  <p>Sign in with your owner account to open your private project assistant.</p>
   <form id="loginForm"><label for="email">Owner email</label><input id="email" type="email" autocomplete="username" required><label for="password">Password</label><input id="password" type="password" autocomplete="current-password" required><button id="loginButton" class="primary" type="submit">Continue</button></form>
   <p id="authMessage" role="status" aria-live="polite"></p>
- </section>
- <section id="emailVerification" class="panel" hidden>
-  <h2>Check your owner email</h2>
-  <p>A verification code was requested for <strong id="verificationEmail"></strong>. Enter the complete numeric code from the newest email.</p>
-  <form id="verificationForm"><label for="verificationCode">Email verification code</label><input id="verificationCode" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6,10}" maxlength="10" minlength="6" required><button id="verifyButton" class="primary" type="submit">Verify and open Site Doctor</button></form>
-  <button id="restartSignIn" class="ghost" type="button">Start over</button>
-  <p id="verificationMessage" role="status" aria-live="polite"></p>
  </section>
  <section id="dashboard" hidden>
   <header class="chat-topbar">
@@ -198,17 +240,7 @@ const SUPABASE_KEY="sb_publishable_hOSPQ3wZ9TB3cqsj0ruHXQ_TLjEVN9E";
 const db=window.supabase?.createClient(SUPABASE_URL,SUPABASE_KEY);
 const $=id=>document.getElementById(id);
 let allIssues=[];
-let passwordSessionToken=null;
-let verificationEmailAddress="";
-let grantExpiryTimer=null;
 function message(value){$("authMessage").textContent=value;}
-function verificationMessage(value){$("verificationMessage").textContent=value;}
-function maskedEmail(value){
- const parts=String(value||"").split("@");
- if(parts.length!==2)return "your owner email";
- const local=parts[0],domain=parts[1];
- return (local.length<3?local[0]+"*":local.slice(0,2)+"***")+"@"+domain;
-}
 async function callAccess(action, token, extra={}){
  const response=await fetch(SUPABASE_URL+"/functions/v1/site-doctor-access",{
   method:"POST",
@@ -220,53 +252,6 @@ async function callAccess(action, token, extra={}){
  if(!response.ok||!payload.ok)throw new Error(payload.error||"Site Doctor verification failed.");
  return payload;
 }
-async function armGrantExpiry(expiresAt){
- if(grantExpiryTimer)clearTimeout(grantExpiryTimer);
- const remaining=Math.max(0,Date.parse(expiresAt)-Date.now());
- grantExpiryTimer=setTimeout(async()=>{
-  try{
-   const {data}=await db.auth.getSession();
-   if(data.session?.access_token)await callAccess("revoke",data.session.access_token);
-  }catch(_error){}
-  await db.auth.signOut();
-  resetVerification();
-  message("Daily Site Doctor access expired. Sign in again tomorrow to continue.");
- },remaining);
-}
-function resetVerification(){
- passwordSessionToken=null;verificationEmailAddress="";
- if(grantExpiryTimer){clearTimeout(grantExpiryTimer);grantExpiryTimer=null;}
- sessionStorage.removeItem("siteDoctorPasswordSession");sessionStorage.removeItem("siteDoctorVerificationEmail");
- $("emailVerification").hidden=true;$("login").hidden=false;$("dashboard").hidden=true;
- $("verificationCode").value="";verificationMessage("");
-}
-async function finishEmailVerification(secondToken){
- const sourceToken=passwordSessionToken||sessionStorage.getItem("siteDoctorPasswordSession");
- if(!sourceToken)throw new Error("Your password check expired. Start over.");
- const grant=await callAccess("complete",sourceToken,{second_factor_access_token:secondToken});
- passwordSessionToken=null;
- sessionStorage.removeItem("siteDoctorPasswordSession");sessionStorage.removeItem("siteDoctorVerificationEmail");
- await armGrantExpiry(grant.expires_at);
- $("emailVerification").hidden=true;$("dashboard").hidden=false;
- restoreChat();
- await loadData();
-}
-async function beginEmailVerification(session){
- if(!session?.access_token||!session.user?.email)throw new Error("Sign in again to continue.");
- const result=await callAccess("begin",session.access_token);
- passwordSessionToken=session.access_token;
- verificationEmailAddress=session.user.email;
- sessionStorage.setItem("siteDoctorPasswordSession",passwordSessionToken);
- sessionStorage.setItem("siteDoctorVerificationEmail",verificationEmailAddress);
- const {error}=await db.auth.signInWithOtp({email:verificationEmailAddress,options:{shouldCreateUser:false,emailRedirectTo:window.location.origin+window.location.pathname}});
- if(error){sessionStorage.removeItem("siteDoctorPasswordSession");sessionStorage.removeItem("siteDoctorVerificationEmail");passwordSessionToken=null;throw error;}
- $("verificationEmail").textContent=maskedEmail(verificationEmailAddress);
- $("login").hidden=true;$("dashboard").hidden=true;$("emailVerification").hidden=false;
- $("verificationCode").focus();
- verificationMessage("A verification code was requested. Enter every digit from the newest email. If you request another code, use only the newest one.");
- return result;
-}
-
 const aiChatHistory=(()=>{
  try{const parsed=JSON.parse(sessionStorage.getItem("gotSiteDoctorChat")||"[]");return Array.isArray(parsed)?parsed.slice(-40):[];}
  catch(_error){return [];}
@@ -428,30 +413,17 @@ async function loadData(){
  finally{$("refresh").disabled=false;}
 }
 $("loginForm").addEventListener("submit",async event=>{
- event.preventDefault();$("loginButton").disabled=true;message("Checking owner password…");
+ event.preventDefault();$("loginButton").disabled=true;message("Signing in…");
  try{
   const {data,error}=await db.auth.signInWithPassword({email:$("email").value.trim(),password:$("password").value});
   if(error)throw error;
   $("password").value="";
-  await beginEmailVerification(data.session);
-  message("");
+  await callAccess("check",data.session.access_token);
+  $("login").hidden=true;$("dashboard").hidden=false;
+  restoreChat();await loadData();
  }catch(error){message(error.message||"Sign-in failed.");}
  finally{$("loginButton").disabled=false;}
 });
-$("verificationForm").addEventListener("submit",async event=>{
- event.preventDefault();$("verifyButton").disabled=true;verificationMessage("Verifying email code…");
- try{
-  const email=verificationEmailAddress||sessionStorage.getItem("siteDoctorVerificationEmail");
-  if(!email)throw new Error("Your password check expired. Start over.");
-  const {data,error}=await db.auth.verifyOtp({email,token:$("verificationCode").value.trim(),type:"email"});
-  if(error)throw error;
-  const secondToken=data?.session?.access_token;
-  if(!secondToken)throw new Error("Email verification did not create a secure session. Try again.");
-  await finishEmailVerification(secondToken);
- }catch(error){verificationMessage(error.message||"The code could not be verified.");}
- finally{$("verifyButton").disabled=false;}
-});
-$("restartSignIn").addEventListener("click",resetVerification);
 $("refresh").addEventListener("click",loadData);
 $("logout").addEventListener("click",async()=>{
  try{
@@ -483,8 +455,7 @@ $("search").addEventListener("input",renderIssues);$("statusFilter").addEventLis
  if(data.session?.user?.email){
   $("email").value=data.session.user.email;
   try{
-   const grant=await callAccess("check",data.session.access_token);
-   await armGrantExpiry(grant.expires_at);
+   await callAccess("check",data.session.access_token);
    $("login").hidden=true;$("emailVerification").hidden=true;$("dashboard").hidden=false;
    restoreChat();await loadData();return;
   }catch(_error){
@@ -492,7 +463,7 @@ $("search").addEventListener("input",renderIssues);$("statusFilter").addEventLis
   }
  }
  $("login").hidden=false;$("emailVerification").hidden=true;$("dashboard").hidden=true;
- message("Enter your owner password to request today's email verification code.");
+ message("Sign in with your owner account.");
 })();
 </script>
 </body></html>
