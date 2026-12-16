@@ -113,6 +113,13 @@ button:hover{background:#303030}
 .stream-cursor{display:inline-block;width:2px;height:1.05em;margin-left:2px;vertical-align:-.16em;background:#e7e7e7;animation:cursorBlink .9s steps(2,start) infinite}
 @keyframes cursorBlink{to{visibility:hidden}}
 @media(prefers-reduced-motion:reduce){.assistant-activity-dots i,.stream-cursor{animation:none}.assistant-activity-dots i{opacity:.75}}
+.chat-composer{flex-direction:column;align-items:stretch;gap:3px}
+.composer-main-row{width:100%;display:flex;align-items:flex-end;gap:10px}
+.composer-model-row{display:flex;align-items:center;gap:8px;min-height:28px;padding:2px 3px 0;color:#999;font-size:.72rem}
+.composer-model-row label{font-weight:650;color:#c8c8c8}
+.composer-model-row select{appearance:auto;max-width:min(68%,260px);min-width:0;border:1px solid #505050;border-radius:14px;background:#3a3a3a;color:#f1f1f1;padding:5px 9px;font-size:.75rem;line-height:1.2}
+.composer-model-row select:disabled{opacity:.65}
+#aiProviderHint{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#999;font-size:.68rem}
 </style>
 <script src="/pwa.js" defer></script>
 </head>
@@ -153,7 +160,10 @@ button:hover{background:#303030}
     </div>
     <div id="aiChatLog" class="chat-log" aria-live="polite" aria-relevant="additions text"></div>
     <div class="chat-composer-wrap">
-     <form id="aiChatForm" class="chat-composer"><textarea id="aiChatInput" rows="1" maxlength="3000" placeholder="Message G.O.T. Site Doctor…" aria-label="Message G.O.T. Site Doctor"></textarea><button id="aiChatSend" class="primary" type="submit" aria-label="Send message" title="Send message">↑</button></form>
+     <form id="aiChatForm" class="chat-composer">
+      <div class="composer-main-row"><textarea id="aiChatInput" rows="1" maxlength="3000" placeholder="Message G.O.T. Site Doctor…" aria-label="Message G.O.T. Site Doctor"></textarea><button id="aiChatSend" class="primary" type="submit" aria-label="Send message" title="Send message">↑</button></div>
+      <div class="composer-model-row"><label for="aiProviderSelect">AI</label><select id="aiProviderSelect" aria-label="Choose AI provider"><option value="auto">Auto (recommended)</option></select><span id="aiProviderHint">Automatic selection with failover</span></div>
+     </form>
      <div class="composer-footnote">AI can make mistakes. Check important information.</div>
     </div>
    </section>
@@ -250,9 +260,51 @@ function restoreChat(){
 function startNewChat(){
  aiChatHistory.length=0;saveChatHistory();$("aiChatLog").replaceChildren();$("chatWelcome").hidden=false;$("aiChatInput").value="";$("aiChatInput").focus();
 }
-async function sendAiChat(textValue){
+const AI_PROVIDER_PREF_KEY="gotSiteDoctorSelectedProvider";
+function updateAiProviderHint(){
+ const select=$("aiProviderSelect"),hint=$("aiProviderHint");
+ if(!select||!hint)return;
+ hint.textContent=select.value==="auto"?"Automatically chooses a ready AI and fails over if needed.":"This provider will be used for your next message.";
+}
+async function loadAiProviderChoices(){
+ const select=$("aiProviderSelect");if(!select)return;
+ select.disabled=true;
+ try{
+  const {data}=await db.auth.getSession();const token=data.session?.access_token;
+  if(!token)throw new Error("Owner sign-in required.");
+  const response=await fetch(SUPABASE_URL+"/functions/v1/site-doctor-chat",{
+   method:"POST",
+   headers:{"Content-Type":"application/json","apikey":SUPABASE_KEY,"Authorization":"Bearer "+token},
+   body:JSON.stringify({action:"list-providers"}),
+   cache:"no-store"
+  });
+  const payload=await response.json().catch(()=>({error:"The provider list could not be read."}));
+  if(!response.ok||!payload.ok||!Array.isArray(payload.providers))throw new Error(payload.error||"Provider list unavailable.");
+  const options=[{id:"auto",label:"Auto (recommended)"}];
+  for(const item of payload.providers){
+   if(item&&typeof item.id==="string"&&typeof item.name==="string"){
+    options.push({id:item.id,label:item.name+(item.model?" · "+item.model:"")});
+   }
+  }
+  select.replaceChildren();
+  for(const item of options){const option=document.createElement("option");option.value=item.id;option.textContent=item.label;select.append(option);}
+  let saved="auto";
+  try{saved=localStorage.getItem(AI_PROVIDER_PREF_KEY)||"auto";}catch(_error){}
+  select.value=options.some(item=>item.id===saved)?saved:"auto";
+  updateAiProviderHint();
+ }catch(error){
+  select.replaceChildren();
+  const option=document.createElement("option");option.value="auto";option.textContent="Auto (recommended)";select.append(option);
+  $("aiProviderHint").textContent="Provider list unavailable; Auto remains available.";
+ }finally{select.disabled=false;}
+}
+$("aiProviderSelect").addEventListener("change",()=>{
+ try{localStorage.setItem(AI_PROVIDER_PREF_KEY,$("aiProviderSelect").value);}catch(_error){}
+ updateAiProviderHint();
+});
+async function sendAiChat(textValue,providerId){
  const {data}=await db.auth.getSession();const token=data.session?.access_token;if(!token)throw new Error("Your owner session expired. Sign in again.");
- const response=await fetch(SUPABASE_URL+"/functions/v1/site-doctor-chat",{method:"POST",headers:{"Content-Type":"application/json","apikey":SUPABASE_KEY,"Authorization":"Bearer "+token},body:JSON.stringify({message:textValue,history:aiChatHistory.slice(-40)})});
+ const response=await fetch(SUPABASE_URL+"/functions/v1/site-doctor-chat",{method:"POST",headers:{"Content-Type":"application/json","apikey":SUPABASE_KEY,"Authorization":"Bearer "+token},body:JSON.stringify({message:textValue,history:aiChatHistory.slice(-40),provider:providerId||"auto"})});
  const payload=await response.json().catch(()=>({error:"AI service returned an invalid response."}));
  if(!response.ok||!payload.ok)throw new Error(payload.error||"No AI provider could answer.");
  if(payload.diagnostic==="github_auth")return payload;
@@ -297,9 +349,13 @@ async function submitChatMessage(question){
  showAssistantActivity(assistantRow,stages[0]);
  const activityTimer=setInterval(()=>{if(stageIndex<stages.length-1){stageIndex++;showAssistantActivity(assistantRow,stages[stageIndex]);}},1450);
  try{
-  const result=await sendAiChat(question);
+  const providerId=$("aiProviderSelect").value||"auto";
+  const result=await sendAiChat(question,providerId);
   clearInterval(activityTimer);assistantRow.classList.remove("pending");
   await revealAssistantText(assistantRow.querySelector(".message-content"),result.reply);
+  const answerMeta=document.createElement("small");answerMeta.className="message-meta";
+  answerMeta.textContent=(result.provider||"AI provider")+(result.mode==="deep"?" · Deep mode":result.mode==="fast"?" · Fast mode":"");
+  assistantRow.querySelector(".message-content").append(answerMeta);
   aiChatHistory.push({role:"user",content:question},{role:"assistant",content:result.reply});saveChatHistory();
  }catch(error){
   clearInterval(activityTimer);assistantRow.classList.remove("pending");
@@ -385,7 +441,7 @@ $("loginForm").addEventListener("submit",async event=>{
   $("password").value="";
   await callAccess("check",data.session.access_token);
   $("login").hidden=true;$("dashboard").hidden=false;
-  restoreChat();await loadData();
+  restoreChat();await loadAiProviderChoices();await loadData();
  }catch(error){message(error.message||"Sign-in failed.");}
  finally{$("loginButton").disabled=false;}
 });
@@ -408,7 +464,7 @@ $("search").addEventListener("input",renderIssues);$("statusFilter").addEventLis
   try{
    await callAccess("check",data.session.access_token);
    $("login").hidden=true;$("dashboard").hidden=false;
-   restoreChat();await loadData();return;
+   restoreChat();await loadAiProviderChoices();await loadData();return;
   }catch(_error){
    await db.auth.signOut();
   }
