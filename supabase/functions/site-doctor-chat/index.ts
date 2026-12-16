@@ -305,8 +305,40 @@ Deno.serve(async (req: Request) => {
     const { data: owner } = await admin.from("user_roles").select("user_id").eq("user_id", auth.user.id).eq("role", "owner").maybeSingle();
     if (!owner) return reply(req, { error: "Owner access required." }, 403);
     const body = await req.json();
+
+    // Expose only configured provider names and public model labels to the
+    // authenticated owner. API keys remain server-side and are never returned.
+    if (body?.action === "list-providers") {
+      const choices = [
+        { id: "groq", name: "Groq", model: "GPT-OSS 20B", configured: Boolean(Deno.env.get("GROQ_API_KEY")) },
+        { id: "google-gemini", name: "Google Gemini", model: "Gemini 2.5 Flash", configured: Boolean(Deno.env.get("GEMINI_API_KEY")) },
+        { id: "openrouter", name: "OpenRouter", model: "Free model router", configured: Boolean(Deno.env.get("OPENROUTER_API_KEY")) },
+        { id: "sambanova", name: "SambaNova", model: "Llama 3.3 70B", configured: Boolean(Deno.env.get("SAMBANOVA_API_KEY")) },
+        { id: "cohere", name: "Cohere", model: "Command R7B", configured: Boolean(Deno.env.get("COHERE_API_KEY")) },
+        { id: "cloudflare-workers-ai", name: "Cloudflare Workers AI", model: "Llama 3.3 70B Fast", configured: Boolean(Deno.env.get("CLOUDFLARE_API_TOKEN") && Deno.env.get("CLOUDFLARE_ACCOUNT_ID")) },
+        { id: "nvidia-nim", name: "NVIDIA NIM", model: "GPT-OSS 120B", configured: Boolean(Deno.env.get("NVIDIA_API_KEY")) },
+        { id: "zai", name: "Z.AI", model: "GLM 4.5 Flash", configured: Boolean(Deno.env.get("ZAI_API_KEY")) },
+      ];
+      return reply(req, { ok: true, providers: choices.filter(item => item.configured).map(({ id, name, model }) => ({ id, name, model })) });
+    }
+
     const question = String(body?.message || "").trim().slice(0, 3000);
     if (!question && body?.action !== "github-auth-check") return reply(req, { error: "Enter a message first." }, 400);
+
+    const selectedProviderId = String(body?.provider || "auto");
+    const providerNames: Record<string, string> = {
+      groq: "Groq",
+      "google-gemini": "Google Gemini",
+      openrouter: "OpenRouter",
+      sambanova: "SambaNova",
+      cohere: "Cohere",
+      "cloudflare-workers-ai": "Cloudflare Workers AI",
+      "nvidia-nim": "NVIDIA NIM",
+      zai: "Z.AI",
+    };
+    if (selectedProviderId !== "auto" && !providerNames[selectedProviderId]) {
+      return reply(req, { error: "That AI provider choice is not supported." }, 400);
+    }
 
     // Owner-only live diagnostic: prove that the Edge Function can use the
     // configured fine-grained PAT, without ever returning or logging the token.
@@ -411,6 +443,12 @@ Deno.serve(async (req: Request) => {
       ? ["NVIDIA NIM", "SambaNova", "Google Gemini", "Groq", "Z.AI", "Cohere", "Cloudflare Workers AI", "OpenRouter"]
       : ["Groq", "Z.AI", "Google Gemini", "Cloudflare Workers AI", "OpenRouter", "SambaNova", "Cohere", "NVIDIA NIM"];
     providers.sort((a, b) => preferredOrder.indexOf(a.name) - preferredOrder.indexOf(b.name));
+    if (selectedProviderId !== "auto") {
+      const selectedName = providerNames[selectedProviderId];
+      const selected = providers.find(provider => provider.name === selectedName);
+      if (!selected) return reply(req, { error: selectedName + " is not configured on this Site Doctor deployment." }, 503);
+      providers.splice(0, providers.length, selected);
+    }
     if (!providers.length) return reply(req, { error: "No AI provider keys are configured. Add provider keys in Supabase Edge Function secrets." }, 503);
     const failures: string[] = [];
     const allProviderNames=["Groq","Google Gemini","OpenRouter","SambaNova","Cohere","Cloudflare Workers AI","NVIDIA NIM","Z.AI"];
@@ -433,7 +471,10 @@ Deno.serve(async (req: Request) => {
         failures.push(provider.name+": "+reason);
       }
     }
-    return reply(req, { error: "All configured AI providers are currently unavailable. "+failures.join("; "), providers_available: providers.length, context_sources: snapshot.sources, provider_status: providerStatus }, 503);
+    const failureMessage = selectedProviderId === "auto"
+      ? "All configured AI providers are currently unavailable. "
+      : providerNames[selectedProviderId] + " could not answer this request. ";
+    return reply(req, { error: failureMessage + failures.join("; "), providers_available: providers.length, context_sources: snapshot.sources, provider_status: providerStatus }, 503);
   } catch (error) {
     return reply(req, { error: error instanceof Error ? error.message : "AI chat failed." }, 500);
   }
