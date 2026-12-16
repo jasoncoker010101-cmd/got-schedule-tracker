@@ -275,7 +275,7 @@ function showAssistantActivity(row,label){
 }
 async function revealAssistantText(content,value){
  const full=String(value||"");
- const pieces=full.match(/\S+\\s*/g)||[full];
+ const pieces=full.match(/\S+\s*/g)||[full];
  content.replaceChildren();
  const textNode=document.createTextNode("");content.append(textNode);
  const cursor=document.createElement("span");cursor.className="stream-cursor";cursor.setAttribute("aria-hidden","true");content.append(cursor);
