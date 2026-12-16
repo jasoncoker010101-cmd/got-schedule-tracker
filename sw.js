@@ -1,4 +1,4 @@
-const CACHE_NAME = "got-games-app-v1";
+const CACHE_NAME = "got-games-app-v2";
 const APP_SHELL = ["/offline.html", "/manifest.json", "/favicon.png", "/got-app-icon.svg", "/site-shell.css", "/site-shell.js", "/pwa.js"];
 self.addEventListener("install", event => {
   event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(APP_SHELL)).then(() => self.skipWaiting()));
@@ -11,7 +11,10 @@ self.addEventListener("fetch", event => {
   const url = new URL(request.url);
   if (request.method !== "GET" || url.origin !== self.location.origin) return;
   if (request.mode === "navigate") {
-    event.respondWith(fetch(request).then(response => {
+    const navigationRequest = url.pathname === "/site-doctor.html"
+      ? new Request(request, { cache: "no-store" })
+      : request;
+    event.respondWith(fetch(navigationRequest).then(response => {
       if (response.ok) {
         const copy = response.clone();
         caches.open(CACHE_NAME).then(cache => cache.put(request, copy));
