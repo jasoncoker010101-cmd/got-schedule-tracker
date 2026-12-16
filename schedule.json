@@ -20,7 +20,15 @@
       ],
       "start": "2026-12-15T20:30:00Z",
       "status": "confirmed",
-      "url": ""
+      "url": "",
+      "patreon_check": {
+        "status": "pending",
+        "message": "No matching Patreon post found yet. The tracker will check again automatically.",
+        "covered_episodes": [],
+        "missing_episodes": [],
+        "checked_at": "2026-12-16T19:43:12.084326Z",
+        "source": "https://www.patreon.com/cw/gotgames/sitemap"
+      }
     },
     {
       "title": "My Hero Academia Season 5 E22",
@@ -40,7 +48,20 @@
       ],
       "start": "2026-12-17T20:30:00Z",
       "status": "confirmed",
-      "url": ""
+      "url": "",
+      "patreon_check": {
+        "status": "pending",
+        "message": "No matching Patreon post found yet. The tracker will check again automatically.",
+        "covered_episodes": [],
+        "missing_episodes": [
+          68,
+          69,
+          70,
+          71
+        ],
+        "checked_at": "2026-12-16T19:43:12.084326Z",
+        "source": "https://www.patreon.com/cw/gotgames/sitemap"
+      }
     },
     {
       "title": "TBD",
@@ -94,5 +115,14 @@
     "postId": "UgkxT9JsV8wboqYJSHevR6l1EgEwI90Xkdsi",
     "postUrl": "https://www.youtube.com/post/UgkxT9JsV8wboqYJSHevR6l1EgEwI90Xkdsi",
     "publishedAt": "2026-12-14T13:43:42.224288Z"
+  },
+  "patreonChecked": "2026-12-16T19:43:12.084326Z",
+  "patreonCheckSummary": {
+    "source": "https://www.patreon.com/cw/gotgames/sitemap",
+    "posts_scanned": 500,
+    "events_checked": 2,
+    "verified": 0,
+    "partial": 0,
+    "pending": 2
   }
 }

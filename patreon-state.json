@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-16T09:48:15.073887Z",
+  "updated": "2026-12-16T19:43:12.084326Z",
   "checks": {
     "2026-11-12T20:30:00Z|one piece": {
       "status": "verified",
@@ -203,6 +203,27 @@
       ],
       "extra_episodes": [],
       "checked_at": "2026-12-09T22:55:23.291226Z",
+      "source": "https://www.patreon.com/cw/gotgames/sitemap"
+    },
+    "2026-12-15T20:30:00Z|wuthering waves 2 6": {
+      "status": "pending",
+      "message": "No matching Patreon post found yet. The tracker will check again automatically.",
+      "covered_episodes": [],
+      "missing_episodes": [],
+      "checked_at": "2026-12-16T19:43:12.084326Z",
+      "source": "https://www.patreon.com/cw/gotgames/sitemap"
+    },
+    "2026-12-17T20:30:00Z|one piece": {
+      "status": "pending",
+      "message": "No matching Patreon post found yet. The tracker will check again automatically.",
+      "covered_episodes": [],
+      "missing_episodes": [
+        68,
+        69,
+        70,
+        71
+      ],
+      "checked_at": "2026-12-16T19:43:12.084326Z",
       "source": "https://www.patreon.com/cw/gotgames/sitemap"
     }
   }
