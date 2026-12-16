@@ -27,9 +27,14 @@ def ocr(img, psm, whitelist=None, scale=3):
         return subprocess.run(cmd, capture_output=True, text=True, check=True, timeout=20).stdout.strip()
 
 
-def day_boxes(im, s):
-    """Vertical spans of the yellow MON/TUE/... boxes down the left edge."""
-    x, runs, start = int(26 * s), [], None
+def day_boxes(im, s, x_factor=26):
+    """Vertical spans of the yellow weekday boxes down the left edge.
+
+    Some compact square Community flyers place the labels farther in from the
+    left edge. The caller retries at x_factor=70 only when the standard scan
+    does not find exactly seven boxes.
+    """
+    x, runs, start = int(x_factor * s), [], None
     for y in range(im.height):
         r, g, b = im.getpixel((x, y))
         yellow = r > 225 and 185 < g < 235 and b < 100
@@ -110,17 +115,14 @@ def parse_image(path, posted):
         raise ValueError("The posting timestamp needs a timezone")
     im = Image.open(path).convert("RGB")
     s = im.width / 1152
-    square_candidate = 900 <= im.width < 1000 and im.height >= im.width * 0.9
-    square_layout = False
+    # The compact Community flyer is square (the current export is 1013 px).
+    # Use its dedicated time/title columns instead of the older landscape grid.
+    square_layout = 900 <= im.width <= 1100 and im.height >= im.width * 0.9
     boxes = day_boxes(im, s)
     if len(boxes) != 7:
+        boxes = day_boxes(im, s, x_factor=70)
+    if len(boxes) != 7:
         raise ValueError(f"Expected 7 weekday boxes; detected {len(boxes)}")
-    if square_candidate:
-        first_y0, first_y1 = boxes[0]
-        first_cy = (first_y0 + first_y1) / 2
-        first_label = im.crop((int(24 * s), int(first_cy - 24 * s), int(106 * s), int(first_cy + 24 * s)))
-        first_label = first_label.convert("L").point(lambda value: 255 if value > 120 else 0)
-        square_layout = ocr(first_label, 7, "MONTUEWDHFRISA", 4).upper() != DAYS[0]
     top = boxes[0][0]
     header = im.crop((int(280 * s), int(top - 104 * s), int(875 * s), int(top - 24 * s)))
     header_text = ocr(header, 6)
@@ -146,10 +148,10 @@ def parse_image(path, posted):
         for r in range(rows):
             yc = y0 + (r + 0.5) * (y1 - y0 + 1) / rows
             if square_layout:
-                time_crop = im.crop((int(130 * s), int(yc - 16 * s), int(240 * s), int(yc + 16 * s)))
-                title_crop = im.crop((int(245 * s), int(yc - 18 * s), int(1000 * s), int(yc + 18 * s)))
-                t = ocr(time_crop, 7, "0123456789:", 6)
-                title = ocr(title_crop, 7, None, 4)
+                time_crop = im.crop((int(160 * s), int(yc - 16 * s), int(270 * s), int(yc + 16 * s)))
+                title_crop = im.crop((int(270 * s), int(yc - 18 * s), int(1000 * s), int(yc + 18 * s)))
+                t = ocr(time_crop, 7, "0123456789:", 8)
+                title = ocr(title_crop, 7, None, 7)
             else:
                 t = ocr(im.crop((int(224 * s), int(yc - 14 * s), int(288 * s), int(yc + 14 * s))),
                         7, "0123456789:", 4)
