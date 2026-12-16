@@ -104,6 +104,15 @@ button:hover{background:#303030}
 @media(prefers-reduced-motion:reduce){.chat-log{scroll-behavior:auto}.chat-sidebar{transition:none}}
 .sidebar-collapsed .chat-layout{grid-template-columns:0 minmax(0,1fr)}
 .sidebar-collapsed .chat-sidebar{display:none}
+.assistant-activity{display:inline-flex;align-items:center;gap:9px;color:#a8a8a8;font-size:.9rem;line-height:1.5;min-height:28px}
+.assistant-activity-dots{display:inline-flex;align-items:center;gap:4px}
+.assistant-activity-dots i{width:5px;height:5px;border-radius:50%;background:#a8a8a8;display:block;animation:assistantPulse 1.05s infinite ease-in-out}
+.assistant-activity-dots i:nth-child(2){animation-delay:.14s}
+.assistant-activity-dots i:nth-child(3){animation-delay:.28s}
+@keyframes assistantPulse{0%,60%,100%{opacity:.28;transform:translateY(0)}30%{opacity:1;transform:translateY(-4px)}}
+.stream-cursor{display:inline-block;width:2px;height:1.05em;margin-left:2px;vertical-align:-.16em;background:#e7e7e7;animation:cursorBlink .9s steps(2,start) infinite}
+@keyframes cursorBlink{to{visibility:hidden}}
+@media(prefers-reduced-motion:reduce){.assistant-activity-dots i,.stream-cursor{animation:none}.assistant-activity-dots i{opacity:.75}}
 </style>
 <script src="/pwa.js" defer></script>
 </head>
@@ -249,17 +258,55 @@ async function sendAiChat(textValue){
  if(payload.diagnostic==="github_auth")return payload;
  return payload;
 }
+function assistantActivityStages(question){
+ const project=/\\b(project|site|website|repo(?:sitory)?|github|supabase|schedule|calendar|workflow|deploy(?:ment)?|database|error|bug|code|file|anime|player|live status)\\b/i.test(question);
+ const deep=/\\b(debug(?:ging)?|diagnos(?:e|is|ing)|root cause|audit|security review|architecture|refactor|investigate|trace|migration|performance issue|broken|not working|fix the|implement|deep dive|think carefully)\\b/i.test(question);
+ if(deep)return ["Understanding the request","Checking connected project sources","Reviewing relevant project details","Preparing the response"];
+ if(project)return ["Understanding the request","Checking relevant project information","Preparing the response"];
+ return ["Understanding the request","Preparing the response"];
+}
+function showAssistantActivity(row,label){
+ const content=row.querySelector(".message-content");content.replaceChildren();
+ const status=document.createElement("div");status.className="assistant-activity";
+ const text=document.createElement("span");text.textContent=label;
+ const dots=document.createElement("span");dots.className="assistant-activity-dots";dots.setAttribute("aria-hidden","true");
+ for(let i=0;i<3;i++)dots.append(document.createElement("i"));
+ status.append(text,dots);content.append(status);scrollChat();
+}
+async function revealAssistantText(content,value){
+ const full=String(value||"");
+ const pieces=full.match(/\\S+\\s*/g)||[full];
+ content.replaceChildren();
+ const textNode=document.createTextNode("");content.append(textNode);
+ const cursor=document.createElement("span");cursor.className="stream-cursor";cursor.setAttribute("aria-hidden","true");content.append(cursor);
+ const batch=pieces.length>240?5:pieces.length>100?4:3;
+ const delay=pieces.length>240?10:pieces.length>100?14:18;
+ for(let i=0;i<pieces.length;i+=batch){
+  textNode.appendData(pieces.slice(i,i+batch).join(""));
+  scrollChat();
+  await new Promise(resolve=>setTimeout(resolve,delay));
+ }
+ cursor.remove();content.replaceChildren();renderChatText(content,full);scrollChat();
+}
 async function submitChatMessage(question){
  const input=$("aiChatInput"),send=$("aiChatSend");question=String(question||"").trim();if(!question||send.disabled)return;
  $("chatWelcome").hidden=true;input.value="";input.style.height="auto";send.disabled=true;
- const userRow=addChatMessage("user",question),assistantRow=addChatMessage("assistant","Thinking…");assistantRow.classList.add("pending");
+ addChatMessage("user",question);
+ const assistantRow=addChatMessage("assistant","");assistantRow.classList.add("pending");
+ const stages=assistantActivityStages(question);let stageIndex=0;
+ showAssistantActivity(assistantRow,stages[0]);
+ const activityTimer=setInterval(()=>{if(stageIndex<stages.length-1){stageIndex++;showAssistantActivity(assistantRow,stages[stageIndex]);}},1450);
  try{
-  const result=await sendAiChat(question);assistantRow.classList.remove("pending");const content=assistantRow.querySelector(".message-content");content.replaceChildren();renderChatText(content,result.reply);
+  const result=await sendAiChat(question);
+  clearInterval(activityTimer);assistantRow.classList.remove("pending");
+  await revealAssistantText(assistantRow.querySelector(".message-content"),result.reply);
   aiChatHistory.push({role:"user",content:question},{role:"assistant",content:result.reply});saveChatHistory();
  }catch(error){
-  assistantRow.classList.remove("pending");const content=assistantRow.querySelector(".message-content");content.replaceChildren();const errorText="I couldn't complete that request: "+(error.message||String(error));renderChatText(content,errorText);
+  clearInterval(activityTimer);assistantRow.classList.remove("pending");
+  const errorText="I couldn't complete that request: "+(error.message||String(error));
+  const content=assistantRow.querySelector(".message-content");content.replaceChildren();renderChatText(content,errorText);
   aiChatHistory.push({role:"user",content:question},{role:"assistant",content:errorText});saveChatHistory();
- }finally{send.disabled=false;input.focus();scrollChat();}
+ }finally{clearInterval(activityTimer);send.disabled=false;input.focus();scrollChat();}
 }
 $("aiChatForm").addEventListener("submit",event=>{event.preventDefault();submitChatMessage($("aiChatInput").value);});
 $("aiChatInput").addEventListener("input",()=>{
