@@ -148,14 +148,16 @@ def parse_image(path, posted):
         for r in range(rows):
             yc = y0 + (r + 0.5) * (y1 - y0 + 1) / rows
             if square_layout:
-                time_crop = im.crop((int(190 * s), int(yc - 16 * s), int(270 * s), int(yc + 16 * s)))
+                # The newer ~1013px Community export has a wider thumbnail
+                # intruding into the time column. Older ~934px square flyers use
+                # the original wider time crop.
+                time_left = 190 if im.width >= 980 else 160
+                time_crop = im.crop((int(time_left * s), int(yc - 16 * s), int(270 * s), int(yc + 16 * s)))
                 title_crop = im.crop((int(270 * s), int(yc - 18 * s), int(1000 * s), int(yc + 18 * s)))
                 t = ocr(time_crop, 7, "0123456789:", 8)
-                # The newer Community layout can place the thumbnail close to the
-                # left edge of the time column. Older square flyers need the wider
-                # crop, so retry the former OCR region when the narrow crop fails.
                 if not re.fullmatch(r"\d{1,2}:?\d{2}", t):
-                    fallback_time_crop = im.crop((int(160 * s), int(yc - 16 * s), int(270 * s), int(yc + 16 * s)))
+                    fallback_left = 160 if time_left == 190 else 190
+                    fallback_time_crop = im.crop((int(fallback_left * s), int(yc - 16 * s), int(270 * s), int(yc + 16 * s)))
                     fallback_time = ocr(fallback_time_crop, 7, "0123456789:", 8)
                     if re.fullmatch(r"\d{1,2}:?\d{2}", fallback_time):
                         t = fallback_time
