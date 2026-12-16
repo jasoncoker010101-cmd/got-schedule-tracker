@@ -261,6 +261,13 @@
     "Anime Mix (Tanya S2 E10-12 / Dr Stone S4 E9)": {
       "poster": null,
       "searched_as": "Anime Mix (Tanya S2 E10-12 / Dr Stone S4 E9)"
+    },
+    "Movie night": {
+      "poster": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx793-36e9w8wPXG6g.png",
+      "anilist_id": 793,
+      "matched_name": "xxxHOLiC - A Midsummer Night's Dream",
+      "source": "anilist",
+      "searched_as": "Movie night"
     }
   }
 }

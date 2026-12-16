@@ -1,0 +1,98 @@
+{
+  "weekStart": "2026-12-14",
+  "events": [
+    {
+      "title": "My Hero Academia Season 5 E21",
+      "platform": "patreon",
+      "labels": [
+        "Patreon"
+      ],
+      "start": "2026-12-14T18:30:00Z",
+      "status": "confirmed",
+      "url": ""
+    },
+    {
+      "title": "Wuthering Waves 2.6",
+      "platform": "twitch",
+      "labels": [
+        "Twitch",
+        "Rumble"
+      ],
+      "start": "2026-12-15T20:30:00Z",
+      "status": "confirmed",
+      "url": ""
+    },
+    {
+      "title": "My Hero Academia Season 5 E22",
+      "platform": "patreon",
+      "labels": [
+        "Patreon"
+      ],
+      "start": "2026-12-16T18:30:00Z",
+      "status": "confirmed",
+      "url": ""
+    },
+    {
+      "title": "ONE PIECE E68-71",
+      "platform": "rumble",
+      "labels": [
+        "Rumble"
+      ],
+      "start": "2026-12-17T20:30:00Z",
+      "status": "confirmed",
+      "url": ""
+    },
+    {
+      "title": "TBD",
+      "platform": "patreon",
+      "labels": [
+        "Patreon"
+      ],
+      "start": "2026-12-18T18:30:00Z",
+      "status": "confirmed",
+      "url": ""
+    },
+    {
+      "title": "My Hero Academia Season 5 E23",
+      "platform": "patreon",
+      "labels": [
+        "Patreon"
+      ],
+      "start": "2026-12-19T18:30:00Z",
+      "status": "confirmed",
+      "url": ""
+    },
+    {
+      "title": "Movie night",
+      "platform": "twitch",
+      "labels": [
+        "Twitch"
+      ],
+      "start": "2026-12-19T20:30:00Z",
+      "status": "confirmed",
+      "url": ""
+    }
+  ],
+  "notes": [
+    "treams at 8:30 PM GMT/3:30 PM EST",
+    "APORTANT: Luke is on vacation from 19th to 26th DEC",
+    "tream on 27th DEC is tentative",
+    "ubathon on hold due to twitch, restart with current amount when resolved.",
+    "aturday slot is flexible.",
+    "uke has chosen to do the next MHA movie AFTER season 5",
+    "r Stone will continue in January"
+  ],
+  "noStreamDays": [
+    "2026-12-20"
+  ],
+  "sourceTimezone": "GMT",
+  "image": "schedule/images/4f8d733f6c84ec262dd927c7.png",
+  "sourceUrl": "https://www.youtube.com/post/UgkxT9JsV8wboqYJSHevR6l1EgEwI90Xkdsi",
+  "updated": "2026-12-16T13:43:42.224288Z",
+  "source": "youtube_community",
+  "youtubeSource": {
+    "postId": "UgkxT9JsV8wboqYJSHevR6l1EgEwI90Xkdsi",
+    "postUrl": "https://www.youtube.com/post/UgkxT9JsV8wboqYJSHevR6l1EgEwI90Xkdsi",
+    "publishedAt": "2026-12-14T13:43:42.224288Z"
+  }
+}
