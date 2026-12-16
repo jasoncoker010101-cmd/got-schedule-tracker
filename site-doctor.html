@@ -4,7 +4,6 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="manifest" href="/manifest.json">
 <meta name="theme-color" content="#212121"><title>G.O.T. Site Doctor</title>
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;700;800&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="site-shell.css">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
@@ -103,6 +102,8 @@ button:hover{background:#303030}
  .composer-footnote{font-size:.64rem}
 }
 @media(prefers-reduced-motion:reduce){.chat-log{scroll-behavior:auto}.chat-sidebar{transition:none}}
+.sidebar-collapsed .chat-layout{grid-template-columns:0 minmax(0,1fr)}
+.sidebar-collapsed .chat-sidebar{display:none}
 </style>
 <script src="/pwa.js" defer></script>
 </head>
