@@ -259,8 +259,8 @@ async function sendAiChat(textValue){
  return payload;
 }
 function assistantActivityStages(question){
- const project=/\\b(project|site|website|repo(?:sitory)?|github|supabase|schedule|calendar|workflow|deploy(?:ment)?|database|error|bug|code|file|anime|player|live status)\\b/i.test(question);
- const deep=/\\b(debug(?:ging)?|diagnos(?:e|is|ing)|root cause|audit|security review|architecture|refactor|investigate|trace|migration|performance issue|broken|not working|fix the|implement|deep dive|think carefully)\\b/i.test(question);
+ const project=/\b(project|site|website|repo(?:sitory)?|github|supabase|schedule|calendar|workflow|deploy(?:ment)?|database|error|bug|code|file|anime|player|live status)\b/i.test(question);
+ const deep=/\b(debug(?:ging)?|diagnos(?:e|is|ing)|root cause|audit|security review|architecture|refactor|investigate|trace|migration|performance issue|broken|not working|fix the|implement|deep dive|think carefully)\b/i.test(question);
  if(deep)return ["Understanding the request","Checking connected project sources","Reviewing relevant project details","Preparing the response"];
  if(project)return ["Understanding the request","Checking relevant project information","Preparing the response"];
  return ["Understanding the request","Preparing the response"];
@@ -275,7 +275,7 @@ function showAssistantActivity(row,label){
 }
 async function revealAssistantText(content,value){
  const full=String(value||"");
- const pieces=full.match(/\\S+\\s*/g)||[full];
+ const pieces=full.match(/\S+\\s*/g)||[full];
  content.replaceChildren();
  const textNode=document.createTextNode("");content.append(textNode);
  const cursor=document.createElement("span");cursor.className="stream-cursor";cursor.setAttribute("aria-hidden","true");content.append(cursor);
