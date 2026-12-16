@@ -152,7 +152,7 @@ def parse_image(path, posted):
                 # intruding into the time column. Older ~934px square flyers use
                 # the original wider time crop.
                 time_left = 190 if im.width >= 980 else 160
-                time_crop = im.crop((int(time_left * s), int(yc - 16 * s), int(300 * s), int(yc + 16 * s)))
+                time_crop = im.crop((int(time_left * s), int(yc - 16 * s), int(270 * s), int(yc + 16 * s)))
                 title_crop = im.crop((int(270 * s), int(yc - 18 * s), int(1000 * s), int(yc + 18 * s)))
                 t = ocr(time_crop, 7, "0123456789:", 8)
                 if not re.fullmatch(r"\d{1,2}:?\d{2}", t):
