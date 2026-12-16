@@ -20,12 +20,12 @@ button.primary{background:var(--gold);border-color:transparent;color:#20170b}
 button.ghost{background:transparent}
 :focus-visible{outline:2px solid var(--cyan);outline-offset:3px}
 #siteDoctorApp{width:100%;height:100dvh;min-height:100vh;margin:0;display:flex;flex-direction:column}
-#login,#emailVerification{width:min(100% - 32px,520px);margin:auto;padding:clamp(20px,4vw,34px);border:1px solid var(--line);border-radius:20px;background:linear-gradient(145deg,#16232d,#0e1720);box-shadow:0 24px 80px rgba(0,0,0,.28)}
-#login h2,#emailVerification h2{font:800 1.6rem "Bricolage Grotesque";margin:0 0 8px}
-#login p,#emailVerification p{color:var(--muted);line-height:1.55}
-#login label,#emailVerification label{display:block;margin:12px 0 5px;color:#d9e2e6}
-#login input,#emailVerification input{width:100%;padding:13px 14px;margin:5px 0 12px;background:#09131d;color:var(--ink);border:1px solid var(--line);border-radius:11px}
-#dashboard[hidden],#login[hidden],#emailVerification[hidden]{display:none}
+#login{width:min(100% - 32px,520px);margin:auto;padding:clamp(20px,4vw,34px);border:1px solid var(--line);border-radius:20px;background:linear-gradient(145deg,#16232d,#0e1720);box-shadow:0 24px 80px rgba(0,0,0,.28)}
+#login h2{font:800 1.6rem "Bricolage Grotesque";margin:0 0 8px}
+#login p{color:var(--muted);line-height:1.55}
+#login label{display:block;margin:12px 0 5px;color:#d9e2e6}
+#login input{width:100%;padding:13px 14px;margin:5px 0 12px;background:#09131d;color:var(--ink);border:1px solid var(--line);border-radius:11px}
+#dashboard[hidden],#login[hidden]{display:none}
 #dashboard{width:100%;height:100%;min-height:0;display:flex;flex-direction:column;margin:0;padding:0}
 .chat-topbar{height:66px;flex:0 0 66px;display:flex;align-items:center;justify-content:space-between;gap:14px;padding:0 clamp(14px,3vw,32px);border-bottom:1px solid var(--line);background:rgba(8,14,21,.88);backdrop-filter:blur(16px)}
 .chat-brand{display:flex;align-items:center;gap:11px;min-width:0}
@@ -431,38 +431,24 @@ $("logout").addEventListener("click",async()=>{
   if(data.session?.access_token)await callAccess("revoke",data.session.access_token);
  }catch(_error){}
  await db.auth.signOut();
- resetVerification();message("Signed out.");
+ $("dashboard").hidden=true;$("login").hidden=false;message("Signed out.");
 });
 $("search").addEventListener("input",renderIssues);$("statusFilter").addEventListener("change",renderIssues);
 (async()=>{
  if(!db){message("Supabase authentication did not load.");return;}
  const {data,error}=await db.auth.getSession();
  if(error){message(error.message);return;}
- const savedPasswordToken=sessionStorage.getItem("siteDoctorPasswordSession");
- const savedEmail=sessionStorage.getItem("siteDoctorVerificationEmail");
- if(savedPasswordToken&&savedEmail){
-  passwordSessionToken=savedPasswordToken;verificationEmailAddress=savedEmail;
-  $("verificationEmail").textContent=maskedEmail(savedEmail);
-  $("login").hidden=true;$("emailVerification").hidden=false;$("dashboard").hidden=true;
-  if(data.session?.access_token&&data.session.access_token!==savedPasswordToken){
-   try{await finishEmailVerification(data.session.access_token);return;}
-   catch(finishError){verificationMessage(finishError.message||"Email link verification failed. Enter the code or start over.");}
-  }else{
-   verificationMessage("Enter the complete numeric code from your newest email.");
-  }
-  return;
- }
  if(data.session?.user?.email){
   $("email").value=data.session.user.email;
   try{
    await callAccess("check",data.session.access_token);
-   $("login").hidden=true;$("emailVerification").hidden=true;$("dashboard").hidden=false;
+   $("login").hidden=true;$("dashboard").hidden=false;
    restoreChat();await loadData();return;
   }catch(_error){
    await db.auth.signOut();
   }
  }
- $("login").hidden=false;$("emailVerification").hidden=true;$("dashboard").hidden=true;
+ $("login").hidden=false;$("dashboard").hidden=true;
  message("Sign in with your owner account.");
 })();
 </script>
