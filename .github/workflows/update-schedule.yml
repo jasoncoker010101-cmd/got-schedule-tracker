@@ -66,6 +66,34 @@ jobs:
         continue-on-error: true
         run: python3 Script/fetch_youtube_schedule.py
 
+      - name: Fail visibly when the published schedule is stale
+        if: ${{ github.ref == 'refs/heads/main' && inputs.dry_run != true }}
+        run: |
+          python3 - <<'PY'
+          import datetime as dt
+          import json
+          import sys
+          from pathlib import Path
+
+          path = Path("schedule.json")
+          if not path.exists():
+              print("::error::No published schedule.json exists.")
+              sys.exit(1)
+          data = json.loads(path.read_text(encoding="utf-8"))
+          week = dt.date.fromisoformat(str(data.get("weekStart", "")))
+          today = dt.datetime.now(dt.timezone.utc).date()
+          current_week = today - dt.timedelta(days=today.weekday())
+          events = data.get("events")
+          if not isinstance(events, list) or not events:
+              print("::error::The published schedule has no events.")
+              sys.exit(1)
+          if week < current_week:
+              print(f"::error::Schedule is stale: week starts {week}; current UTC week starts {current_week}. Neither importer published a current-week flyer.")
+              sys.exit(1)
+          print(f"Schedule freshness check passed: week {week}, {len(events)} events.")
+          print(f"Source: {data.get('sourceUrl') or 'not recorded'}")
+          PY
+
       - name: Preserve YouTube schedule image diagnostics
         if: ${{ always() }}
         uses: actions/upload-artifact@v4
