@@ -152,7 +152,7 @@ def parse_image(path, posted):
                 # intruding into the time column. Older ~934px square flyers use
                 # the original wider time crop.
                 time_left = 190 if im.width >= 980 else 160
-                time_crop = im.crop((int(time_left * s), int(yc - 16 * s), int(270 * s), int(yc + 16 * s)))
+                time_crop = im.crop((int(time_left * s), int(yc - 16 * s), int(300 * s), int(yc + 16 * s)))
                 title_crop = im.crop((int(270 * s), int(yc - 18 * s), int(1000 * s), int(yc + 18 * s)))
                 t = ocr(time_crop, 7, "0123456789:", 8)
                 if not re.fullmatch(r"\d{1,2}:?\d{2}", t):
@@ -175,7 +175,7 @@ def parse_image(path, posted):
                 no_stream.append(day.isoformat())
                 continue
             if not m or not title or not 0 <= int(m.group(1)) <= 23 or not 0 <= int(m.group(2)) <= 59:
-                raise ValueError(f"Unreadable time or title in {DAYS[i]} row {r + 1}")
+                raise ValueError(f"Unreadable time or title in {DAYS[i]} row {r + 1} (time OCR: {t!r}; title OCR: {title[:80]!r})")
             start = dt.datetime(day.year, day.month, day.day, int(m.group(1)), int(m.group(2)),
                                 tzinfo=tz).astimezone(dt.timezone.utc)
             found = icons(im, yc, s)
