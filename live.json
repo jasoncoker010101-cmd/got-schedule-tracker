@@ -1,43 +1,70 @@
 {
-  "updated": "2026-12-17T19:48:09.943499Z",
+  "updated": "2026-12-17T23:14:21.932909Z",
   "platforms": {
-    "twitch": false,
+    "twitch": true,
     "youtube": false,
     "rumble": false
   },
   "details": {
     "twitch": {
       "ok": true,
-      "live": false,
-      "skipped": "No scheduled stream in the live-check window",
+      "live": true,
+      "title": "\ud83d\udd25\ud83d\udd25 DON'T LOOK.... IT'S THE CHEEKIEST OF *ANIME* TIME!\ud83d\udd25\ud83d\udd25",
       "url": "https://www.twitch.tv/gotgames_tb"
     },
     "youtube": {
       "ok": true,
       "live": false,
-      "skipped": "No scheduled stream in the live-check window",
       "url": "https://www.youtube.com/@GOTGames/live"
     },
     "rumble": {
       "ok": true,
       "live": false,
-      "skipped": "No active scheduled Rumble event",
+      "page_checked": 1,
+      "next_page": 2,
+      "streams_scanned": 25,
+      "live_candidates": [
+        {
+          "title": "The Epstein Op Continues on Red Pill News Live",
+          "channel_name": "Red Pill News",
+          "channel_url": "https://rumble.com/c/RedPill78"
+        },
+        {
+          "title": "Alex Jones Live",
+          "channel_name": "The Alex Jones Show Live",
+          "channel_url": "https://rumble.com/c/TheAlexJonesShowLive"
+        },
+        {
+          "title": "WarRoom Live",
+          "channel_name": "Bannons War Room",
+          "channel_url": "https://rumble.com/c/BannonsWarRoom"
+        },
+        {
+          "title": "Ep 4059a - In The End, All The Pieces Are Coming Together: Gold Will Destroy The [CB] Establishment",
+          "channel_name": "X22 Report",
+          "channel_url": "https://rumble.com/c/X22Report"
+        },
+        {
+          "title": "HOME OF REAL NEWS & HONEST VIEWS",
+          "channel_name": "RealAmericasVoice",
+          "channel_url": "https://rumble.com/user/RealAmericasVoice"
+        }
+      ],
       "url": "https://rumble.com/c/GOTGames",
       "channel_url": "https://rumble.com/c/GOTGames",
-      "session_state": "ended",
-      "message": "The Twitch stream ended, so this Rumble event is marked ended."
+      "session_state": "waiting",
+      "message": "GOT Games is live on Twitch. Rumble is expected to start soon."
     }
   },
   "rumble_session": {
-    "event_key": "2026-12-06T20:30:00Z|rumble|Shangri-La Frontier E1-4",
-    "title": "Shangri-La Frontier E1-4",
-    "scheduled_start": "2026-12-06T20:30:00Z",
-    "state": "ended",
+    "event_key": "2026-12-17T20:30:00Z|rumble|ONE PIECE E68-71",
+    "title": "ONE PIECE E68-71",
+    "scheduled_start": "2026-12-17T20:30:00Z",
+    "state": "waiting",
     "twitch_seen_live": true,
     "rumble_seen_live": false,
-    "rumble_page": 4,
-    "next_rumble_check_at": null,
-    "message": "The Twitch stream ended, so this Rumble event is marked ended.",
-    "ended_at": "2026-12-06T23:14:19.405921Z"
+    "rumble_page": 2,
+    "next_rumble_check_at": "2026-12-17T23:19:21.932909Z",
+    "message": "GOT Games is live on Twitch. Rumble is expected to start soon."
   }
 }
