@@ -26,7 +26,7 @@
         "message": "No matching Patreon post found yet. The tracker will check again automatically.",
         "covered_episodes": [],
         "missing_episodes": [],
-        "checked_at": "2026-12-18T14:14:54.447924Z",
+        "checked_at": "2026-12-18T18:58:47.317712Z",
         "source": "https://www.patreon.com/cw/gotgames/sitemap"
       }
     },
@@ -50,16 +50,35 @@
       "status": "confirmed",
       "url": "",
       "patreon_check": {
-        "status": "pending",
-        "message": "No matching Patreon post found yet. The tracker will check again automatically.",
-        "covered_episodes": [],
-        "missing_episodes": [
-          68,
+        "status": "partial",
+        "message": "Some announced episodes were found; the remaining episodes are still being checked.",
+        "url": "https://www.patreon.com/gotgames/posts/one-piece-69-73-178621883",
+        "posts": [
+          {
+            "title": "⚓ONE PIECE *EPISODES 69-73* | FULL LIVESTREAM REACTION! ⚓",
+            "url": "https://www.patreon.com/gotgames/posts/one-piece-69-73-178621883",
+            "episodes": [
+              69,
+              70,
+              71,
+              72,
+              73
+            ]
+          }
+        ],
+        "covered_episodes": [
           69,
           70,
           71
         ],
-        "checked_at": "2026-12-18T14:14:54.447924Z",
+        "missing_episodes": [
+          68
+        ],
+        "extra_episodes": [
+          72,
+          73
+        ],
+        "checked_at": "2026-12-18T18:58:47.317712Z",
         "source": "https://www.patreon.com/cw/gotgames/sitemap"
       }
     },
@@ -116,13 +135,13 @@
     "postUrl": "https://www.youtube.com/post/UgkxT9JsV8wboqYJSHevR6l1EgEwI90Xkdsi",
     "publishedAt": "2026-12-14T13:43:42.224288Z"
   },
-  "patreonChecked": "2026-12-18T14:14:54.447924Z",
+  "patreonChecked": "2026-12-18T18:58:47.317712Z",
   "patreonCheckSummary": {
     "source": "https://www.patreon.com/cw/gotgames/sitemap",
     "posts_scanned": 500,
     "events_checked": 2,
     "verified": 0,
-    "partial": 0,
-    "pending": 2
+    "partial": 1,
+    "pending": 1
   }
 }

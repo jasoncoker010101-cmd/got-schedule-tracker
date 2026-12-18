@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-18T14:14:54.447924Z",
+  "updated": "2026-12-18T18:58:47.317712Z",
   "checks": {
     "2026-11-12T20:30:00Z|one piece": {
       "status": "verified",
@@ -210,20 +210,39 @@
       "message": "No matching Patreon post found yet. The tracker will check again automatically.",
       "covered_episodes": [],
       "missing_episodes": [],
-      "checked_at": "2026-12-18T14:14:54.447924Z",
+      "checked_at": "2026-12-18T18:58:47.317712Z",
       "source": "https://www.patreon.com/cw/gotgames/sitemap"
     },
     "2026-12-17T20:30:00Z|one piece": {
-      "status": "pending",
-      "message": "No matching Patreon post found yet. The tracker will check again automatically.",
-      "covered_episodes": [],
-      "missing_episodes": [
-        68,
+      "status": "partial",
+      "message": "Some announced episodes were found; the remaining episodes are still being checked.",
+      "url": "https://www.patreon.com/gotgames/posts/one-piece-69-73-178621883",
+      "posts": [
+        {
+          "title": "⚓ONE PIECE *EPISODES 69-73* | FULL LIVESTREAM REACTION! ⚓",
+          "url": "https://www.patreon.com/gotgames/posts/one-piece-69-73-178621883",
+          "episodes": [
+            69,
+            70,
+            71,
+            72,
+            73
+          ]
+        }
+      ],
+      "covered_episodes": [
         69,
         70,
         71
       ],
-      "checked_at": "2026-12-18T14:14:54.447924Z",
+      "missing_episodes": [
+        68
+      ],
+      "extra_episodes": [
+        72,
+        73
+      ],
+      "checked_at": "2026-12-18T18:58:47.317712Z",
       "source": "https://www.patreon.com/cw/gotgames/sitemap"
     }
   }
