@@ -26,7 +26,7 @@
         "message": "No matching Patreon post found yet. The tracker will check again automatically.",
         "covered_episodes": [],
         "missing_episodes": [],
-        "checked_at": "2026-12-19T06:59:53.919507Z",
+        "checked_at": "2026-12-19T17:35:54.295014Z",
         "source": "https://www.patreon.com/cw/gotgames/sitemap"
       }
     },
@@ -78,7 +78,7 @@
           72,
           73
         ],
-        "checked_at": "2026-12-19T06:59:53.919507Z",
+        "checked_at": "2026-12-19T17:35:54.295014Z",
         "source": "https://www.patreon.com/cw/gotgames/sitemap"
       }
     },
@@ -135,7 +135,7 @@
     "postUrl": "https://www.youtube.com/post/UgkxT9JsV8wboqYJSHevR6l1EgEwI90Xkdsi",
     "publishedAt": "2026-12-14T13:43:42.224288Z"
   },
-  "patreonChecked": "2026-12-19T06:59:53.919507Z",
+  "patreonChecked": "2026-12-19T17:35:54.295014Z",
   "patreonCheckSummary": {
     "source": "https://www.patreon.com/cw/gotgames/sitemap",
     "posts_scanned": 500,
