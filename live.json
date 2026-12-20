@@ -1,15 +1,14 @@
 {
-  "updated": "2026-12-19T21:57:54.491644Z",
+  "updated": "2026-12-20T00:47:31.167621Z",
   "platforms": {
-    "twitch": true,
+    "twitch": false,
     "youtube": false,
     "rumble": false
   },
   "details": {
     "twitch": {
       "ok": true,
-      "live": true,
-      "title": "\ud83c\udf7f\ud83c\udf84\u2744\ufe0f MEGA CHRISTMAS MOVIE LIVESTREAM!! \ud83c\udf7f\ud83c\udf84\u2744\ufe0f FINAL STREAM OF THE YEAR!! \ud83c\udf81 !VPN !STORE",
+      "live": false,
       "url": "https://www.twitch.tv/gotgames_tb"
     },
     "youtube": {
